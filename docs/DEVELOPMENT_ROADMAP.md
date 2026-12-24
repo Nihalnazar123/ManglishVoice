@@ -1,6 +1,6 @@
 # Development Roadmap — Manglish Voice
 
-Development proceeds strictly one phase at a time. Each phase is built, verified, and recorded in `PROJECT_STATUS.md` before starting the next.
+Development proceeds strictly one phase at a time. Each phase is built, verified, recorded in `PROJECT_STATUS.md`, committed to Git on `main`, and tagged (`phase-<n>`) before starting the next.
 
 | Phase | Name | Key Deliverables | Status |
 |---|---|---|---|

@@ -70,6 +70,19 @@
 2. No AVD is currently configured in `~/.android/avd` (only `android-36/google_apis_playstore/x86_64` system image is present), so UI launch testing must be done either after creating an AVD or by installing `app-debug.apk` on a physical Android device.
 3. Heavy dependencies (`Hilt`, `Room`, `DataStore`, `Retrofit/OkHttp`) are intentionally deferred until the phases that actually use them.
 
+## Git Status & Workflow
+
+- **Repository:** Initialized on branch `main` (local only; no remote configured yet).
+- **Ignore rules:** Added `.kotlin/` to `.gitignore` so compiler session files are not tracked.
+- **Completed tags & commits:**
+  - `phase-0` (`5386562`) — Phase 0 planning docs and `.gitignore`.
+  - `phase-1` (`2177652`) — Phase 1 Android project setup, scaffolding, and updated status/roadmap docs.
+- **Per-phase convention:**
+  - Develop each phase in its own commit(s) (or branch `phase-<n>-<slug>` merged to `main` once verified).
+  - Use conventional commit messages (e.g., `feat: complete phase 2 main ui and onboarding`).
+  - Tag each completed, verified phase as `phase-<n>` (e.g., `phase-2`).
+  - Once a remote (`origin`) is connected, push `main` and tags after each phase (`git push origin main --tags`).
+
 ## Next Phase
 
 - **Phase 2 — Main UI and onboarding** (pending user approval):
