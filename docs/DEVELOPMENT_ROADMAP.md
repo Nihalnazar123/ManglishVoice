@@ -6,7 +6,7 @@ Development proceeds strictly one phase at a time. Each phase is built on a dedi
 |---|---|---|---|
 | **0** | Project discovery & technical planning | Env inspection, SDK/Gradle compatibility, architecture, docs, `PROJECT_STATUS.md` | **Done** |
 | **1** | Android project setup | Kotlin + Compose project (`com.manglishvoice`), Gradle config, folder structure, buildable Home screen | **Done** (APK built & unit tests passed; device launch pending) |
-| **2** | Main UI & onboarding | Home, enable keyboard, select keyboard, mic permission flow, settings, history placeholder | Pending |
+| **2** | Main UI & onboarding | Home, enable keyboard, select keyboard, mic permission flow, settings, history placeholder | **Done** (`phase-2-onboarding`; APK built & unit tests passed; device launch pending) |
 | **3** | Native Android keyboard | `InputMethodService`, manifest, `manglish_method.xml`, QWERTY layout, mic placeholder, backspace/space/enter | Pending |
 | **4** | Safe text insertion & lifecycle | Editor session tracking, stale-result guard, null `InputConnection`, editor actions, sensitive-field blocking, Unicode backspace | Pending |
 | **5** | Malayalam speech recognition | `SpeechEngine` interface, `AndroidSpeechEngine` (`ml-IN`), start/stop/cancel/release, error handling | Pending |

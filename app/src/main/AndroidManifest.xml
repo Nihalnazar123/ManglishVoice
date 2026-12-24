@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Minimal manifest for Phase 1. RECORD_AUDIO, INTERNET, and InputMethodService
-         will be added in their respective phases (Phases 3, 5, and 9). -->
+    <!-- Phase 2: Microphone permission requested from MainActivity during onboarding.
+         InputMethodService (Phase 3) and INTERNET (Phase 9) will be added in their respective phases. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
         android:allowBackup="false"
