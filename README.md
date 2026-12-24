@@ -21,6 +21,7 @@
 
 ## Documentation Index
 
+- [Master AI Development & QA Prompt](docs/MASTER_AI_DEVELOPMENT_QA_PROMPT.md)
 - [Product Requirements](docs/PRODUCT_REQUIREMENTS.md)
 - [Technical Architecture](docs/TECHNICAL_ARCHITECTURE.md)
 - [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md)
