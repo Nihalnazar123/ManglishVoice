@@ -2,7 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Phase 2: Microphone permission requested from MainActivity during onboarding.
-         InputMethodService (Phase 3) and INTERNET (Phase 9) will be added in their respective phases. -->
+         Phase 3: InputMethodService registered below with BIND_INPUT_METHOD.
+         INTERNET will be added in Phase 9. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
@@ -22,6 +23,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".keyboard.ManglishInputMethod"
+            android:exported="true"
+            android:label="@string/ime_name"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/manglish_method" />
+        </service>
 
     </application>
 

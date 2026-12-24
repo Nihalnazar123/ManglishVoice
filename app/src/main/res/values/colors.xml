@@ -1,3 +1,17 @@
 <resources>
     <color name="ic_launcher_background">#0F766E</color>
+
+    <!-- Keyboard colors (Light) -->
+    <color name="kb_background">#E2E8F0</color>
+    <color name="kb_toolbar_bg">#F1F5F9</color>
+    <color name="kb_key_bg">#FFFFFF</color>
+    <color name="kb_key_pressed">#CBD5E1</color>
+    <color name="kb_key_special_bg">#CBD5E1</color>
+    <color name="kb_key_special_pressed">#94A3B8</color>
+    <color name="kb_key_text">#0F172A</color>
+    <color name="kb_status_text">#475569</color>
+    <color name="kb_accent">#0F766E</color>
+    <color name="kb_accent_pressed">#115E59</color>
+    <color name="kb_on_accent">#FFFFFF</color>
+    <color name="kb_shift_active_bg">#CCFBF1</color>
 </resources>

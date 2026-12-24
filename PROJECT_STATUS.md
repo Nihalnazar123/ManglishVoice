@@ -1,92 +1,91 @@
 # Project Status — Manglish Voice
 
 **Last updated:** 2026-12-24  
-**Current phase:** Phase 2 — Main UI & Onboarding (**Completed on branch `phase-2-onboarding`**, awaiting user approval/push/PR before Phase 3)
+**Current phase:** Phase 3 — Native Android keyboard (**Completed on branch `phase-3-keyboard`**, PR ready for review/merge before Phase 4)
 
 ## Completed Features
 
-- **Phase 0:** Environment inspection, toolchain compatibility matrix, architecture docs, roadmap, QA plan/test cases, security/privacy review, and release checklist.
-- **Phase 1:** Native Kotlin + Jetpack Compose project (`com.manglishvoice`), Gradle `8.11.1` wrapper, AGP `8.9.1`, Kotlin `2.0.21`, Material 3 theme, launcher icons, minimal `HomeScreen`, `AppConfig` + `AppConfigTest`, planned directory structure.
-- **Phase 2:**
-  - Type-safe Compose navigation (`MainTab`: Home, History, Settings; `SetupStep`: Enable Keyboard, Select Keyboard, Microphone Permission) with Material 3 `NavigationBar` and proper back-handling (guided flow steps backward; direct entry from Home/Settings returns straight to the caller).
-  - Upgraded `HomeScreen` with live setup checklist (`x / 3 steps complete`), refresh button, core transliteration examples (`നാളെ ഞാൻ ഓഫീസിൽ വരും` → `Naale njan office-il varum`, `നിങ്ങൾ എവിടെയാണ്?` → `Ningal evideyaanu?`), and honest current build-scope card.
-  - `EnableKeyboardScreen` launching `Settings.ACTION_INPUT_METHOD_SETTINGS` with live `InputMethodManager.enabledInputMethodList` detection and honest Phase 3 IME note.
-  - `SelectKeyboardScreen` launching `InputMethodManager.showInputMethodPicker()` with live `Settings.Secure.DEFAULT_INPUT_METHOD` detection refreshing on both `ON_RESUME` and window-focus regain.
-  - `MicPermissionScreen` explaining privacy commitments, requesting `RECORD_AUDIO` from `MainActivity` (via `ActivityResultContracts.RequestPermission`), handling permanent denial with an `Open app settings` fallback, and supporting `MainActivity.EXTRA_OPEN_MIC_PERMISSION` for future IME redirection.
-  - `SettingsScreen` skeleton linking live setup items and displaying planned preferences honestly disabled with target phase tags (`Phase 8`, `Phase 9`, `Phase 11`), privacy summary, and app metadata.
-  - `HistoryScreen` placeholder empty state for Phase 11 Room storage.
-  - Vector drawables (`ic_keyboard.xml`, `ic_mic.xml`, `ic_history.xml`) avoiding heavy icon-pack dependencies.
-  - Unit tests for `SetupStatus`, `SetupStep` navigation, and `SystemSetupHelper` IME matching.
+- **Phase 0:** Environment inspection, toolchain compatibility matrix, architecture docs, roadmap, QA plan/test cases, security/privacy review, and release checklist (`phase-0`).
+- **Phase 1:** Native Kotlin + Jetpack Compose project (`com.manglishvoice`), Gradle `8.11.1`, AGP `8.9.1`, Kotlin `2.0.21`, Material 3 theme, launcher icons, minimal `HomeScreen`, `AppConfig` + `AppConfigTest` (`phase-1`).
+- **Phase 2:** Main UI & onboarding — bottom navigation (`Home`, `History`, `Settings`), live setup checklist, Enable Keyboard / Select Keyboard / Microphone Permission screens, Settings skeleton, History placeholder, `RECORD_AUDIO` permission, unit tests (merged via PR #1, tagged `phase-2`).
+- **Phase 3:**
+  - `ManglishInputMethod` extending `InputMethodService`, registered in `AndroidManifest.xml` with `android.permission.BIND_INPUT_METHOD` and `res/xml/manglish_method.xml` subtypes (`en_US` Manglish keyboard, `ml_IN` voice).
+  - Pure Kotlin `KeyboardState` & `KeyboardLayout` (ALPHA / SYMBOLS toggle, Shift OFF/ON/LOCKED with single-shot auto-release).
+  - Lightweight native Android View `ManglishKeyboardView` (no Compose overhead inside IME) with toolbar, teal **Speak** microphone pill button, QWERTY & symbols rows, repeat-on-hold Backspace, Space, comma/period, and Enter/editor action handling.
+  - Light and dark mode keyboard palettes matching the app's teal theme (`values/colors.xml`, `values-night/colors.xml`), selector drawables, and vector icons (`ic_backspace`, `ic_shift`, `ic_enter`).
+  - Real mic permission handoff: tapping **Speak** without `RECORD_AUDIO` launches `MainActivity` with `EXTRA_OPEN_MIC_PERMISSION`; with permission granted it honestly reports that voice input arrives in Phase 5.
+  - Updated Home/onboarding copy to reflect that the system IME is now registered.
+  - Unit tests in `KeyboardStateTest`.
 
 ## Pending Features
 
-- Phases 3–15 (starting with **Phase 3 — Native Android keyboard** / `InputMethodService`).
-- On-device/emulator UI & permission flow verification (no AVD created yet / no physical device attached in this environment).
+- Phases 4–15 (starting with **Phase 4 — Safe text insertion & lifecycle**: editor session tracking, stale-result guard, null `InputConnection` safety, editor actions, sensitive-field blocking, Unicode grapheme backspace).
+- On-device/emulator keyboard enable/typing/switch verification (no AVD created yet / no physical device attached).
 
-## Files Created (Phase 2)
+## Files Created (Phase 3)
 
-- `app/src/main/java/com/manglishvoice/domain/model/SetupStatus.kt`
-- `app/src/main/java/com/manglishvoice/ui/navigation/AppDestination.kt`
-- `app/src/main/java/com/manglishvoice/ui/setup/SystemSetupHelper.kt`
-- `app/src/main/java/com/manglishvoice/ui/setup/SetupScreens.kt`
-- `app/src/main/java/com/manglishvoice/ui/history/HistoryScreen.kt`
-- `app/src/main/java/com/manglishvoice/ui/settings/SettingsScreen.kt`
-- `app/src/main/java/com/manglishvoice/ui/ManglishVoiceApp.kt`
-- `app/src/main/res/drawable/ic_keyboard.xml`
-- `app/src/main/res/drawable/ic_mic.xml`
-- `app/src/main/res/drawable/ic_history.xml`
-- `app/src/test/java/com/manglishvoice/domain/model/SetupStatusTest.kt`
-- `app/src/test/java/com/manglishvoice/ui/navigation/AppDestinationTest.kt`
-- `app/src/test/java/com/manglishvoice/ui/setup/SystemSetupHelperTest.kt`
+- `app/src/main/java/com/manglishvoice/keyboard/KeyboardState.kt`
+- `app/src/main/java/com/manglishvoice/keyboard/ManglishKeyboardView.kt`
+- `app/src/main/java/com/manglishvoice/keyboard/ManglishInputMethod.kt`
+- `app/src/main/res/xml/manglish_method.xml`
+- `app/src/main/res/values-night/colors.xml`
+- `app/src/main/res/drawable/keyboard_key_bg.xml`
+- `app/src/main/res/drawable/keyboard_key_special_bg.xml`
+- `app/src/main/res/drawable/keyboard_key_mic_bg.xml`
+- `app/src/main/res/drawable/ic_backspace.xml`
+- `app/src/main/res/drawable/ic_shift.xml`
+- `app/src/main/res/drawable/ic_enter.xml`
+- `app/src/test/java/com/manglishvoice/keyboard/KeyboardStateTest.kt`
 
-## Files Modified (Phase 2)
+## Files Modified (Phase 3)
 
-- `app/src/main/AndroidManifest.xml` (added `android.permission.RECORD_AUDIO` only)
-- `app/src/main/java/com/manglishvoice/MainActivity.kt`
-- `app/src/main/java/com/manglishvoice/ui/home/HomeScreen.kt`
-- `app/src/main/res/values/strings.xml`
+- `app/src/main/AndroidManifest.xml` (registered `ManglishInputMethod` with `BIND_INPUT_METHOD`)
+- `app/src/main/res/values/colors.xml`
+- `app/src/main/res/values/strings.xml` (keyboard strings + escaped `\?123` + updated IME-registered onboarding notes)
 - `PROJECT_STATUS.md`
 - `docs/DEVELOPMENT_ROADMAP.md`
 - `README.md`
 
 ## Build Status
 
-- **PASS:** `./gradlew assembleDebug testDebugUnitTest` succeeded in 7s (41 actionable tasks: 20 executed, 21 up-to-date).
+- **PASS:** `./gradlew assembleDebug testDebugUnitTest` succeeded in 3s (41 actionable tasks: 17 executed, 24 up-to-date).
   - Output APK: `app/build/outputs/apk/debug/app-debug.apk` (9.5 MB)
-- **PASS:** Gradle `8.11.1` on OpenJDK `17.0.21.1`.
+- **Fixed during Phase 3 build:** Escaped leading `?` in `kb_key_symbols` (`\?123`) so AAPT2 does not treat it as an attribute reference.
 
 ## Test Status
 
-- **PASS (JVM unit tests):** `testDebugUnitTest` — **8 tests, 0 failures, 0 errors, 0 skipped**:
+- **PASS (JVM unit tests):** `testDebugUnitTest` — **12 tests, 0 failures, 0 errors, 0 skipped**:
   - `AppConfigTest` (2 tests)
   - `SetupStatusTest` (3 tests)
   - `AppDestinationTest` (1 test)
   - `SystemSetupHelperTest` (2 tests)
-- **Not Tested (device/emulator):** Launching `MainActivity`, system settings/picker intents, and runtime `RECORD_AUDIO` prompt have not been executed on a device/emulator yet.
+  - `KeyboardStateTest` (4 tests)
+- **Not Tested (device/emulator):** Enabling/selecting the keyboard, typing into apps, repeat-backspace, and mic-button permission launch have not been tested on a physical device/emulator yet.
 - Mandatory QA matrix in `docs/TEST_CASES.md` remains `Not Tested`.
 
 ## Known Issues & Environment Notes
 
-1. Local Git credentials for `git push` are not yet configured on this host, so pushing `main`, tags (`phase-0`, `phase-1`), and `phase-2-onboarding` requires user Git credential setup (SSH or HTTPS PAT).
-2. No AVD is currently configured in `~/.android/avd` (only `android-36/google_apis_playstore/x86_64` system image is present).
-3. Heavy dependencies (`Hilt`, `Room`, `DataStore`, `Retrofit/OkHttp`, `navigation-compose`) are intentionally deferred/avoided until needed.
+1. No AVD is currently configured in `~/.android/avd` (only `android-36/google_apis_playstore/x86_64` system image is present).
+2. Heavy dependencies (`Hilt`, `Room`, `DataStore`, `Retrofit/OkHttp`, `navigation-compose`) are intentionally deferred/avoided until needed.
 
 ## Git Status & Workflow
 
-- **Repository:** `https://github.com/Nihalnazar123/ManglishVoice` (public, remote `origin`, default branch `main`).
-- **Ignore rules:** `.kotlin/` added to `.gitignore`.
+- **Repository:** `https://github.com/Nihalnazar123/ManglishVoice` (public, SSH remote `origin`, default branch `main`).
 - **Completed tags & commits on `main`:**
   - `phase-0` (`5386562`) — Phase 0 planning docs and `.gitignore`.
-  - `phase-1` (`2177652`) — Phase 1 Android project setup, scaffolding, and updated status/roadmap docs.
-- **Active branch:** `phase-2-onboarding` (Phase 2 complete; ready to push and open PR into `main`, then tag `phase-2`).
+  - `phase-1` (`2177652`) — Phase 1 Android project setup.
+  - `phase-2` (`b4fc80b`) — Phase 2 main UI & onboarding (PR #1 merged).
+- **Active branch:** `phase-3-keyboard` (Phase 3 complete; pushing and opening PR #2 into `main`, then tagging `phase-3` on merge).
 - **Per-phase convention:**
-  - Create a branch for each phase (e.g., `phase-2-onboarding`) from `main`.
+  - Create a branch for each phase (`phase-<n>-<slug>`) from `main`.
   - Commit logically with conventional commit messages.
   - Push the phase branch and open a Pull Request into `main`.
-  - After verification and merge into `main`, tag the merge commit as `phase-<n>` and push tags (`git push origin main --tags`).
+  - After verification and merge into `main`, tag the merge commit as `phase-<n>` and push tags.
 
 ## Next Phase
 
-- **Phase 3 — Native Android keyboard** (pending user approval):
-  - `ManglishInputMethod` (`InputMethodService`), manifest service declaration (`BIND_INPUT_METHOD`), `res/xml/manglish_method.xml`.
-  - Lightweight native View QWERTY layout, microphone placeholder button, backspace/space/enter keys.
+- **Phase 4 — Safe text insertion & lifecycle** (pending user approval):
+  - Editor session tracking (`onStartInput` / `onStartInputView` / `onFinishInput` / `onFinishInputView`).
+  - Stale-result guard and null `InputConnection` safety inside `try/finally` batch edits.
+  - Sensitive/password `EditorInfo.inputType` detection and voice disabling.
+  - Unicode/grapheme-safe backspace helper with unit tests.
