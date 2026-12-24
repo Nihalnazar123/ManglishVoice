@@ -7,8 +7,8 @@
 
 ## Current Status
 
-- **Phase:** 2 — Main UI & Onboarding (**Completed on branch `phase-2-onboarding`**, awaiting PR/merge before Phase 3)
-- **Implementation:** Debug APK builds (`app/build/outputs/apk/debug/app-debug.apk`, 9.5 MB) and 8/8 unit tests pass; emulator/device launch not yet executed.
+- **Phase:** 3 — Native Android keyboard (**Completed on branch `phase-3-keyboard`**, PR ready for review/merge before Phase 4)
+- **Implementation:** Debug APK builds (`app/build/outputs/apk/debug/app-debug.apk`, 9.5 MB) and 12/12 unit tests pass; emulator/device launch not yet executed.
 - See [PROJECT_STATUS.md](PROJECT_STATUS.md) for live progress tracking.
 
 ## Planned Architecture
@@ -21,6 +21,7 @@
 
 ## Documentation Index
 
+- [Master AI Development & QA Prompt](docs/MASTER_AI_DEVELOPMENT_QA_PROMPT.md)
 - [Product Requirements](docs/PRODUCT_REQUIREMENTS.md)
 - [Technical Architecture](docs/TECHNICAL_ARCHITECTURE.md)
 - [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md)

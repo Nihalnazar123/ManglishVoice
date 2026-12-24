@@ -1,0 +1,437 @@
+package com.manglishvoice.keyboard
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.annotation.DrawableRes
+import androidx.core.content.ContextCompat
+import com.manglishvoice.R
+
+/**
+ * Lightweight native View QWERTY keyboard for Manglish Voice.
+ * Uses standard Android Views instead of Compose for fast IME startup and low memory overhead.
+ */
+@SuppressLint("ViewConstructor")
+class ManglishKeyboardView(
+    context: Context,
+    private val onKeyText: (String) -> Unit,
+    private val onBackspace: () -> Unit,
+    private val onEnter: () -> Unit,
+    private val onMicClick: () -> Unit
+) : LinearLayout(context) {
+
+    private var state = KeyboardState()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var statusView: TextView? = null
+    private val keysContainer: LinearLayout
+    private val letterButtons = mutableListOf<TextView>()
+    private var shiftButton: ImageView? = null
+    private var modeButton: TextView? = null
+
+    private var isBackspaceHeld = false
+    private val backspaceRepeatRunnable = object : Runnable {
+        override fun run() {
+            if (!isBackspaceHeld) return
+            onBackspace()
+            mainHandler.postDelayed(this, BACKSPACE_REPEAT_INTERVAL_MS)
+        }
+    }
+
+    init {
+        orientation = VERTICAL
+        setBackgroundColor(ContextCompat.getColor(context, R.color.kb_background))
+        val padBottom = dp(8)
+        setPadding(0, 0, 0, padBottom)
+
+        addView(buildToolbar())
+
+        keysContainer = LinearLayout(context).apply {
+            orientation = VERTICAL
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+            setPadding(dp(4), dp(6), dp(4), 0)
+        }
+        addView(keysContainer)
+
+        renderKeys()
+    }
+
+    fun showStatusMessage(message: String) {
+        statusView?.text = message
+    }
+
+    fun resetStatusMessage() {
+        statusView?.text = context.getString(R.string.kb_toolbar_title)
+    }
+
+    fun release() {
+        stopBackspaceRepeat()
+        mainHandler.removeCallbacksAndMessages(null)
+    }
+
+    override fun onDetachedFromWindow() {
+        stopBackspaceRepeat()
+        super.onDetachedFromWindow()
+    }
+
+    private fun buildToolbar(): LinearLayout {
+        val toolbar = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(ContextCompat.getColor(context, R.color.kb_toolbar_bg))
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(48))
+        }
+
+        val label = TextView(context).apply {
+            text = context.getString(R.string.kb_toolbar_title)
+            setTextColor(ContextCompat.getColor(context, R.color.kb_status_text))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
+            maxLines = 1
+        }
+        statusView = label
+        toolbar.addView(label)
+
+        val micButton = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER
+            background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_mic_bg)
+            setPadding(dp(14), dp(6), dp(16), dp(6))
+            isClickable = true
+            isFocusable = true
+            contentDescription = context.getString(R.string.kb_cd_mic)
+            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, dp(36))
+            setOnClickListener { onMicClick() }
+        }
+
+        val micIcon = ImageView(context).apply {
+            setImageResource(R.drawable.ic_mic)
+            imageTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(context, R.color.kb_on_accent)
+            )
+            layoutParams = LayoutParams(dp(18), dp(18)).apply {
+                marginEnd = dp(6)
+            }
+        }
+        val micText = TextView(context).apply {
+            text = context.getString(R.string.kb_mic_label)
+            setTextColor(ContextCompat.getColor(context, R.color.kb_on_accent))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        micButton.addView(micIcon)
+        micButton.addView(micText)
+        toolbar.addView(micButton)
+
+        return toolbar
+    }
+
+    private fun renderKeys() {
+        keysContainer.removeAllViews()
+        letterButtons.clear()
+        shiftButton = null
+        modeButton = null
+
+        val (row1Keys, row2Keys, row3Keys) = state.currentRows()
+
+        // Row 1
+        keysContainer.addView(buildCharacterRow(row1Keys, sidePaddingDp = 0))
+
+        // Row 2 (slightly inset for alpha layout)
+        val row2Inset = if (state.mode == KeyboardMode.ALPHA) 16 else 0
+        keysContainer.addView(buildCharacterRow(row2Keys, sidePaddingDp = row2Inset))
+
+        // Row 3: Shift (alpha only) + keys + Backspace
+        val row3 = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = rowLayoutParams()
+        }
+
+        if (state.mode == KeyboardMode.ALPHA) {
+            val shift = buildIconKey(
+                iconRes = R.drawable.ic_shift,
+                contentDesc = context.getString(R.string.kb_cd_shift),
+                weight = 1.5f
+            ) {
+                state = state.onShiftTapped()
+                updateShiftVisuals()
+            }
+            shiftButton = shift
+            row3.addView(shift)
+        }
+
+        row3Keys.forEach { key ->
+            val keyView = buildTextKey(
+                label = state.resolveKeyText(key),
+                weight = 1f,
+                isSpecial = false
+            ) {
+                handleCharacterKey(key)
+            }
+            if (state.mode == KeyboardMode.ALPHA) {
+                keyView.tag = key
+                letterButtons.add(keyView)
+            }
+            row3.addView(keyView)
+        }
+
+        val backspace = buildBackspaceKey(weight = 1.5f)
+        row3.addView(backspace)
+        keysContainer.addView(row3)
+
+        // Row 4: Mode toggle + , + Space + . + Enter
+        val row4 = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = rowLayoutParams()
+        }
+
+        val modeToggle = buildTextKey(
+            label = context.getString(
+                if (state.mode == KeyboardMode.ALPHA) R.string.kb_key_symbols else R.string.kb_key_alpha
+            ),
+            weight = 1.5f,
+            isSpecial = true,
+            textSizeSp = 13f
+        ) {
+            state = state.onToggleMode()
+            renderKeys()
+        }.apply {
+            contentDescription = context.getString(
+                if (state.mode == KeyboardMode.ALPHA) R.string.kb_cd_symbols else R.string.kb_cd_alpha
+            )
+        }
+        modeButton = modeToggle
+        row4.addView(modeToggle)
+
+        row4.addView(buildTextKey(label = ",", weight = 1f, isSpecial = true) {
+            onKeyText(",")
+        })
+
+        row4.addView(
+            buildTextKey(
+                label = context.getString(R.string.kb_key_space),
+                weight = 4f,
+                isSpecial = false,
+                textSizeSp = 12f
+            ) {
+                onKeyText(" ")
+            }.apply {
+                contentDescription = context.getString(R.string.kb_cd_space)
+                setTextColor(ContextCompat.getColor(context, R.color.kb_status_text))
+            }
+        )
+
+        row4.addView(buildTextKey(label = ".", weight = 1f, isSpecial = true) {
+            onKeyText(".")
+        })
+
+        row4.addView(
+            buildIconKey(
+                iconRes = R.drawable.ic_enter,
+                contentDesc = context.getString(R.string.kb_cd_enter),
+                weight = 1.5f,
+                isAccent = true
+            ) {
+                onEnter()
+            }
+        )
+
+        keysContainer.addView(row4)
+        updateShiftVisuals()
+    }
+
+    private fun buildCharacterRow(keys: List<String>, sidePaddingDp: Int): LinearLayout {
+        val row = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = rowLayoutParams()
+            if (sidePaddingDp > 0) {
+                val px = dp(sidePaddingDp)
+                setPadding(px, 0, px, 0)
+            }
+        }
+        keys.forEach { key ->
+            val keyView = buildTextKey(
+                label = state.resolveKeyText(key),
+                weight = 1f,
+                isSpecial = false
+            ) {
+                handleCharacterKey(key)
+            }
+            if (state.mode == KeyboardMode.ALPHA) {
+                keyView.tag = key
+                letterButtons.add(keyView)
+            }
+            row.addView(keyView)
+        }
+        return row
+    }
+
+    private fun handleCharacterKey(baseKey: String) {
+        val text = state.resolveKeyText(baseKey)
+        onKeyText(text)
+        val updated = state.onCharacterCommitted()
+        if (updated != state) {
+            state = updated
+            updateShiftVisuals()
+        }
+    }
+
+    private fun updateShiftVisuals() {
+        letterButtons.forEach { button ->
+            val baseKey = button.tag as? String ?: return@forEach
+            button.text = state.resolveKeyText(baseKey)
+        }
+        val shift = shiftButton ?: return
+        when (state.shiftState) {
+            ShiftState.OFF -> {
+                shift.background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_special_bg)
+                shift.imageTintList = ColorStateList.valueOf(
+                    ContextCompat.getColor(context, R.color.kb_key_text)
+                )
+            }
+            ShiftState.ON -> {
+                shift.background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_special_bg)
+                shift.imageTintList = ColorStateList.valueOf(
+                    ContextCompat.getColor(context, R.color.kb_accent)
+                )
+            }
+            ShiftState.LOCKED -> {
+                shift.background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_mic_bg)
+                shift.imageTintList = ColorStateList.valueOf(
+                    ContextCompat.getColor(context, R.color.kb_on_accent)
+                )
+            }
+        }
+    }
+
+    private fun buildTextKey(
+        label: String,
+        weight: Float,
+        isSpecial: Boolean,
+        textSizeSp: Float = 18f,
+        onClick: () -> Unit
+    ): TextView {
+        return TextView(context).apply {
+            text = label
+            gravity = Gravity.CENTER
+            setTextColor(ContextCompat.getColor(context, R.color.kb_key_text))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp)
+            background = ContextCompat.getDrawable(
+                context,
+                if (isSpecial) R.drawable.keyboard_key_special_bg else R.drawable.keyboard_key_bg
+            )
+            isClickable = true
+            isFocusable = true
+            layoutParams = keyLayoutParams(weight)
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun buildIconKey(
+        @DrawableRes iconRes: Int,
+        contentDesc: String,
+        weight: Float,
+        isAccent: Boolean = false,
+        onClick: () -> Unit
+    ): ImageView {
+        return ImageView(context).apply {
+            setImageResource(iconRes)
+            scaleType = ImageView.ScaleType.CENTER
+            contentDescription = contentDesc
+            background = ContextCompat.getDrawable(
+                context,
+                if (isAccent) R.drawable.keyboard_key_mic_bg else R.drawable.keyboard_key_special_bg
+            )
+            imageTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(
+                    context,
+                    if (isAccent) R.color.kb_on_accent else R.color.kb_key_text
+                )
+            )
+            isClickable = true
+            isFocusable = true
+            layoutParams = keyLayoutParams(weight)
+            setOnClickListener { onClick() }
+        }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun buildBackspaceKey(weight: Float): ImageView {
+        return ImageView(context).apply {
+            setImageResource(R.drawable.ic_backspace)
+            scaleType = ImageView.ScaleType.CENTER
+            contentDescription = context.getString(R.string.kb_cd_backspace)
+            background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_special_bg)
+            imageTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(context, R.color.kb_key_text)
+            )
+            isClickable = true
+            isFocusable = true
+            layoutParams = keyLayoutParams(weight)
+            setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        view.isPressed = true
+                        onBackspace()
+                        isBackspaceHeld = true
+                        mainHandler.removeCallbacks(backspaceRepeatRunnable)
+                        mainHandler.postDelayed(backspaceRepeatRunnable, BACKSPACE_REPEAT_DELAY_MS)
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        view.isPressed = false
+                        stopBackspaceRepeat()
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
+    }
+
+    private fun stopBackspaceRepeat() {
+        isBackspaceHeld = false
+        mainHandler.removeCallbacks(backspaceRepeatRunnable)
+    }
+
+    private fun rowLayoutParams(): LayoutParams {
+        return LayoutParams(LayoutParams.MATCH_PARENT, dp(48)).apply {
+            topMargin = dp(4)
+            bottomMargin = dp(2)
+        }
+    }
+
+    private fun keyLayoutParams(weight: Float): LayoutParams {
+        return LayoutParams(0, LayoutParams.MATCH_PARENT, weight).apply {
+            marginStart = dp(2)
+            marginEnd = dp(2)
+        }
+    }
+
+    private fun dp(value: Int): Int {
+        return TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            value.toFloat(),
+            resources.displayMetrics
+        ).toInt()
+    }
+
+    companion object {
+        private const val BACKSPACE_REPEAT_DELAY_MS = 450L
+        private const val BACKSPACE_REPEAT_INTERVAL_MS = 65L
+    }
+}

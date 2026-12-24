@@ -11,7 +11,7 @@
 
     <!-- Home -->
     <string name="home_tagline">Spoken Malayalam to Manglish — transliteration, not translation.</string>
-    <string name="home_phase_badge">Phase 2 · Main UI &amp; Onboarding</string>
+    <string name="home_phase_badge">Phase 3 · Native Keyboard Ready</string>
     <string name="home_setup_title">Keyboard setup</string>
     <string name="home_setup_progress">%1$d of %2$d steps complete</string>
     <string name="home_setup_continue">Continue setup</string>
@@ -22,7 +22,7 @@
     <string name="home_example_malayalam_2">നിങ്ങൾ എവിടെയാണ്?</string>
     <string name="home_example_manglish_2">Ningal evideyaanu?</string>
     <string name="home_status_note_title">Current build scope</string>
-    <string name="home_status_note_body">System keyboard (InputMethodService) arrives in Phase 3, Malayalam speech recognition in Phase 5, and transliteration in Phase 6.</string>
+    <string name="home_status_note_body">System QWERTY keyboard is registered in Phase 3. Safe text-insertion guards arrive in Phase 4, Malayalam speech recognition in Phase 5, and transliteration in Phase 6.</string>
 
     <!-- Setup checklist & shared labels -->
     <string name="status_done">Done</string>
@@ -46,8 +46,8 @@
     <!-- Enable keyboard screen -->
     <string name="setup_enable_title">Enable Manglish Voice</string>
     <string name="setup_enable_body">Turn on Manglish Voice in your Android keyboard settings so you can switch to it inside WhatsApp, Instagram, Telegram, Gmail, and other apps.</string>
-    <string name="setup_enable_note_title">Pending Phase 3 IME</string>
-    <string name="setup_enable_note_body">The native InputMethodService is registered in Phase 3. Until then, Manglish Voice will not appear in the system keyboard toggle list yet.</string>
+    <string name="setup_enable_note_title">How to turn it on</string>
+    <string name="setup_enable_note_body">Find Manglish Voice in your system keyboard list, toggle it on, and return here — this status updates automatically.</string>
     <string name="setup_enable_button">Open keyboard settings</string>
     <string name="setup_enable_error">Could not open keyboard settings on this device.</string>
 
@@ -55,7 +55,7 @@
     <string name="setup_select_title">Select as active keyboard</string>
     <string name="setup_select_body">Open the system keyboard picker and choose Manglish Voice. You can switch back to your usual keyboard anytime using the keyboard icon in the navigation bar.</string>
     <string name="setup_select_note_title">Switch effortlessly</string>
-    <string name="setup_select_note_body">Once Phase 3 registers the keyboard, picking Manglish Voice here updates this status automatically when the picker closes.</string>
+    <string name="setup_select_note_body">Pick Manglish Voice from the system keyboard dialog; this status updates automatically as soon as the picker closes.</string>
     <string name="setup_select_button">Choose keyboard</string>
     <string name="setup_select_error">Could not open the system keyboard picker on this device.</string>
 
@@ -101,4 +101,23 @@
     <string name="settings_about_version">Version</string>
     <string name="settings_about_package">Package</string>
     <string name="settings_about_locale">Speech locale</string>
+
+    <!-- Keyboard IME (Phase 3) -->
+    <string name="ime_name">Manglish Voice</string>
+    <string name="ime_subtype_manglish">English / Manglish</string>
+    <string name="ime_subtype_malayalam_voice">Malayalam Voice (ml-IN)</string>
+    <string name="kb_toolbar_title">Manglish Voice</string>
+    <string name="kb_mic_label">Speak</string>
+    <string name="kb_mic_phase_notice">Voice input arrives in Phase 5</string>
+    <string name="kb_mic_permission_notice">Opening app to allow microphone…</string>
+    <string name="kb_key_space">Manglish Voice</string>
+    <string name="kb_key_symbols">\?123</string>
+    <string name="kb_key_alpha">ABC</string>
+    <string name="kb_cd_mic">Microphone voice input</string>
+    <string name="kb_cd_shift">Shift</string>
+    <string name="kb_cd_backspace">Backspace</string>
+    <string name="kb_cd_space">Space</string>
+    <string name="kb_cd_enter">Enter</string>
+    <string name="kb_cd_symbols">Switch to numbers and symbols</string>
+    <string name="kb_cd_alpha">Switch to letters</string>
 </resources>

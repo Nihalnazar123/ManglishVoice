@@ -1,0 +1,15 @@
+<resources>
+    <!-- Keyboard colors (Dark) -->
+    <color name="kb_background">#0F172A</color>
+    <color name="kb_toolbar_bg">#1E293B</color>
+    <color name="kb_key_bg">#334155</color>
+    <color name="kb_key_pressed">#475569</color>
+    <color name="kb_key_special_bg">#1E293B</color>
+    <color name="kb_key_special_pressed">#334155</color>
+    <color name="kb_key_text">#F1F5F9</color>
+    <color name="kb_status_text">#94A3B8</color>
+    <color name="kb_accent">#5EEAD4</color>
+    <color name="kb_accent_pressed">#2DD4BF</color>
+    <color name="kb_on_accent">#0F172A</color>
+    <color name="kb_shift_active_bg">#115E59</color>
+</resources>
