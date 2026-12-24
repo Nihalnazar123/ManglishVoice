@@ -11,7 +11,7 @@
 
     <!-- Home -->
     <string name="home_tagline">Spoken Malayalam to Manglish — transliteration, not translation.</string>
-    <string name="home_phase_badge">Phase 3 · Native Keyboard Ready</string>
+    <string name="home_phase_badge">Phase 4 · Safe Insertion Ready</string>
     <string name="home_setup_title">Keyboard setup</string>
     <string name="home_setup_progress">%1$d of %2$d steps complete</string>
     <string name="home_setup_continue">Continue setup</string>
@@ -22,7 +22,7 @@
     <string name="home_example_malayalam_2">നിങ്ങൾ എവിടെയാണ്?</string>
     <string name="home_example_manglish_2">Ningal evideyaanu?</string>
     <string name="home_status_note_title">Current build scope</string>
-    <string name="home_status_note_body">System QWERTY keyboard is registered in Phase 3. Safe text-insertion guards arrive in Phase 4, Malayalam speech recognition in Phase 5, and transliteration in Phase 6.</string>
+    <string name="home_status_note_body">Native keyboard and safe text-insertion lifecycle guards are ready in Phase 4. Malayalam speech recognition arrives in Phase 5, and transliteration in Phase 6.</string>
 
     <!-- Setup checklist & shared labels -->
     <string name="status_done">Done</string>
@@ -110,6 +110,7 @@
     <string name="kb_mic_label">Speak</string>
     <string name="kb_mic_phase_notice">Voice input arrives in Phase 5</string>
     <string name="kb_mic_permission_notice">Opening app to allow microphone…</string>
+    <string name="kb_mic_disabled_sensitive">Voice input disabled in password fields</string>
     <string name="kb_key_space">Manglish Voice</string>
     <string name="kb_key_symbols">\?123</string>
     <string name="kb_key_alpha">ABC</string>

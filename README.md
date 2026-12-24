@@ -7,8 +7,8 @@
 
 ## Current Status
 
-- **Phase:** 3 — Native Android keyboard (**Completed on branch `phase-3-keyboard`**, PR ready for review/merge before Phase 4)
-- **Implementation:** Debug APK builds (`app/build/outputs/apk/debug/app-debug.apk`, 9.5 MB) and 12/12 unit tests pass; emulator/device launch not yet executed.
+- **Phase:** 4 — Safe text insertion & lifecycle (**Completed on branch `phase-4-safe-insertion`**, ready for review/merge before Phase 5)
+- **Implementation:** Debug APK builds (`app/build/outputs/apk/debug/app-debug.apk`, 9.5 MB) and 28/28 unit tests pass; emulator/device launch not yet executed.
 - See [PROJECT_STATUS.md](PROJECT_STATUS.md) for live progress tracking.
 
 ## Planned Architecture

@@ -7,8 +7,8 @@ Development proceeds strictly one phase at a time. Each phase is built on a dedi
 | **0** | Project discovery & technical planning | Env inspection, SDK/Gradle compatibility, architecture, docs, `PROJECT_STATUS.md` | **Done** |
 | **1** | Android project setup | Kotlin + Compose project (`com.manglishvoice`), Gradle config, folder structure, buildable Home screen | **Done** (APK built & unit tests passed; device launch pending) |
 | **2** | Main UI & onboarding | Home, enable keyboard, select keyboard, mic permission flow, settings, history placeholder | **Done** (`phase-2`, PR #1 merged) |
-| **3** | Native Android keyboard | `InputMethodService`, manifest, `manglish_method.xml`, QWERTY layout, mic placeholder, backspace/space/enter | **Done** (`phase-3-keyboard`; APK built & 12/12 tests pass; device launch pending) |
-| **4** | Safe text insertion & lifecycle | Editor session tracking, stale-result guard, null `InputConnection`, editor actions, sensitive-field blocking, Unicode backspace | Pending |
+| **3** | Native Android keyboard | `InputMethodService`, manifest, `manglish_method.xml`, QWERTY layout, mic placeholder, backspace/space/enter | **Done** (PR #2 merged `623c137`; device launch pending) |
+| **4** | Safe text insertion & lifecycle | Editor session tracking, stale-result guard, null `InputConnection`, editor actions, sensitive-field blocking, Unicode backspace | **Done** (`phase-4-safe-insertion`; APK built & 28/28 tests pass; device launch pending) |
 | **5** | Malayalam speech recognition | `SpeechEngine` interface, `AndroidSpeechEngine` (`ml-IN`), start/stop/cancel/release, error handling | Pending |
 | **6** | Malayalam-to-Manglish transliteration | Rule-based transliterator (vowels, consonants, signs, chillus, conjuncts, punctuation, mixed English) + unit tests | Pending |
 | **7** | End-to-end voice-to-Manglish | Mic → Recognition → Stop → Transliteration → Direct insertion (no confirmation, no duplicates) | Pending |
