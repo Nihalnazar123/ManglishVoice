@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Manglish Voice</string>
+    <string name="home_tagline">Spoken Malayalam to Manglish — transliteration, not translation.</string>
+    <string name="home_phase_badge">Phase 1 · Project Setup Complete</string>
+    <string name="home_example_title">Example conversion</string>
+    <string name="home_example_malayalam">നാളെ ഞാൻ ഓഫീസിൽ വരും</string>
+    <string name="home_example_manglish">Naale njan office-il varum</string>
+    <string name="home_next_steps_title">Coming next</string>
+    <string name="home_next_steps_body">Phase 2 adds onboarding, keyboard setup links, microphone permission flow, settings, and history screens.</string>
+</resources>

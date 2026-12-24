@@ -1,0 +1,22 @@
+# Development Roadmap — Manglish Voice
+
+Development proceeds strictly one phase at a time. Each phase is built, verified, and recorded in `PROJECT_STATUS.md` before starting the next.
+
+| Phase | Name | Key Deliverables | Status |
+|---|---|---|---|
+| **0** | Project discovery & technical planning | Env inspection, SDK/Gradle compatibility, architecture, docs, `PROJECT_STATUS.md` | **Done** |
+| **1** | Android project setup | Kotlin + Compose project (`com.manglishvoice`), Gradle config, folder structure, buildable Home screen | **Done** (APK built & unit tests passed; device launch pending) |
+| **2** | Main UI & onboarding | Home, enable keyboard, select keyboard, mic permission flow, settings, history placeholder | Pending |
+| **3** | Native Android keyboard | `InputMethodService`, manifest, `manglish_method.xml`, QWERTY layout, mic placeholder, backspace/space/enter | Pending |
+| **4** | Safe text insertion & lifecycle | Editor session tracking, stale-result guard, null `InputConnection`, editor actions, sensitive-field blocking, Unicode backspace | Pending |
+| **5** | Malayalam speech recognition | `SpeechEngine` interface, `AndroidSpeechEngine` (`ml-IN`), start/stop/cancel/release, error handling | Pending |
+| **6** | Malayalam-to-Manglish transliteration | Rule-based transliterator (vowels, consonants, signs, chillus, conjuncts, punctuation, mixed English) + unit tests | Pending |
+| **7** | End-to-end voice-to-Manglish | Mic → Recognition → Stop → Transliteration → Direct insertion (no confirmation, no duplicates) | Pending |
+| **8** | Automatic Manglish correction | `ManglishCorrector` interface, opt-in/out setting, conservative rules, fallback to raw transliteration | Pending |
+| **9** | Online backend & API integration | FastAPI `POST /v1/manglish/convert`, validation, timeouts, HTTPS, tests, no secrets in APK | Pending |
+| **10** | Offline Malayalam speech recognition | Model evaluation (Vosk/Whisper etc.), license/size/perf check, offline impl if feasible, airplane-mode testing | Pending |
+| **11** | History, editing, copy & share | Room DB, history list, edit, copy, share, clear history, disable toggle (no raw audio) | Pending |
+| **12** | Settings & privacy controls | Correction toggle, mode selector (honest offline behavior), history controls, model status, privacy info | Pending |
+| **13** | Reliability, accessibility & performance | App switching, rotation, network drops, long speech, memory, battery, a11y | Pending |
+| **14** | Complete QA & security testing | Full test execution with Pass/Fail/Blocked/Not Tested statuses, security/privacy checks | Pending |
+| **15** | Release preparation | Versioning, permission review, privacy policy, signing, release APK/AAB, smoke test | Pending |
