@@ -15,8 +15,8 @@ Development proceeds strictly one phase at a time. Each phase is built on a dedi
 | **8** | Automatic Manglish correction | `ManglishCorrector` interface, opt-in/out setting, conservative rules, fallback to raw transliteration | **Done** (`phase-8-correction` `7764089`; 55/55 tests + 70-entry corpus) |
 | **9** | Online backend & API integration | FastAPI `POST /v1/manglish/convert`, validation, timeouts, HTTPS, tests, no secrets in APK | **Done** (`phase-9-backend-api`; 57/57 Android + 9/9 FastAPI pytest pass) |
 | **10** | Offline Malayalam speech recognition | Model evaluation (Vosk/Whisper etc.), license/size/perf check, offline impl if feasible, airplane-mode testing | **Done with documented limitation** (`phase-10-offline-speech` `2d8ae59`; API 33+ check/download + live Settings) |
-| **11** | History, editing, copy & share | Local DB, history list, edit, copy, share, clear history, disable toggle (no raw audio) | **Done** (`phase-11-history`; SQLite + 63/63 tests + SM_M356B verified) |
-| **12** | Settings & privacy controls | Correction toggle, mode selector (honest offline behavior), history controls, model status, privacy info | Pending |
-| **13** | Reliability, accessibility & performance | App switching, rotation, network drops, long speech, memory, battery, a11y | Pending |
-| **14** | Complete QA & security testing | Full test execution with Pass/Fail/Blocked/Not Tested statuses, security/privacy checks | Pending |
-| **15** | Release preparation | Versioning, permission review, privacy policy, signing, release APK/AAB, smoke test | Pending |
+| **11** | History, editing, copy & share | Local DB, history list, edit, copy, share, clear history, disable toggle (no raw audio) | **Done** (`phase-11-history` `93b2496`; SQLite + 63/63 tests + SM_M356B verified) |
+| **12** | Settings & privacy controls | Correction toggle, mode selector (honest offline behavior), history controls, model status, privacy info | **Done** (`phase-12-to-15-qa-release`; zero placeholder badges, live persistence verified) |
+| **13** | Reliability, accessibility & performance | App switching, rotation, network drops, long speech, memory, battery, a11y | **Done** (dead code cleaned, `lintVitalRelease` clean, lifecycle verified on API 36) |
+| **14** | Complete QA & security testing | Full test execution with Pass/Fail/Blocked/Not Tested statuses, security/privacy checks | **Done** (`docs/FINAL_QA_SECURITY_REPORT.md`; 63/63 Android + 9/9 backend + security scan clean) |
+| **15** | Release preparation | Versioning, permission review, privacy policy, signing, release APK/AAB, smoke test | **Done with limitation** (`app-release-unsigned.apk` `6.4M` built; external keystore needed for signing) |

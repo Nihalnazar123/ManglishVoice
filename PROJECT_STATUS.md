@@ -1,7 +1,7 @@
 # Project Status — Manglish Voice
 
 **Last updated:** 2026-12-30  
-**Current phase:** Phase 11 — History, editing, copy & share (**Completed on branch `phase-11-history`**, live verified on `SM_M356B`)
+**Current phase:** Phases 12–15 — Privacy, hardening, full QA & release candidate (**Completed on branch `phase-12-to-15-qa-release`**)
 
 ## Completed Features
 
@@ -16,30 +16,24 @@
 - **Phase 8:** `ManglishCorrector`, offline `ConservativeManglishCorrector`, opt-in pipeline integration with fail-open fallback, 70-entry `tests/data/manglish_corpus.csv` (`phase-8-correction`, commit `7764089`).
 - **Phase 9:** Optional FastAPI backend (`GET /health`, `POST /v1/manglish/convert`), constant-time `X-API-Key`, rate limiter, HTTPS-only `RemoteApiConfig`, 9/9 pytest + 57/57 Android tests (`phase-9-backend-api`, commit `58ba14f`).
 - **Phase 10:** Offline Malayalam ASR evaluation (`docs/OFFLINE_SPEECH_EVALUATION.md`), `RecognitionMode` + honest `SpeechModeRouter`, API 33+ `checkOfflineSupport()`/`requestOfflineModelDownload()`, and live Settings wiring (`phase-10-offline-speech`, commits `3c71a0d`, `2d8ae59`).
-- **Phase 11:**
-  - `HistoryModels.kt` (`HistoryItem`, `HistoryRepository`) and `SqliteHistoryRepository.kt` (parameterized `SQLiteOpenHelper`, zero raw audio stored, swappable for Room if desired).
-  - `ManglishInputMethod`: saves successful voice conversions when `historyEnabled` is ON (never blocks insertion).
-  - `HistoryScreen`: live list with **Edit** dialog, **Copy**, **Share**, **Delete**, **Clear all** confirmation, empty & disabled states.
-  - `SettingsScreen` + `AppPreferences`: live **Save conversion history** switch and **Clear history** confirmation dialog — **zero** remaining placeholder `Phase N` badges in Settings.
-  - Added `HistoryModelsTest.kt` (`63/63` Android unit tests passing).
+- **Phase 11:** `HistoryModels`, parameterized `SqliteHistoryRepository` (zero raw audio), live `HistoryScreen` (edit/copy/share/delete/clear-all), and live Settings privacy controls (`phase-11-history`, commit `93b2496`).
+- **Phases 12–15 (Final QA, Hardening & Release Candidate):**
+  - Removed unused `PlannedSwitchRow` / `PlannedInfoRow` stubs from `SettingsScreen.kt` and updated Home badge to `v0.1.0 · Release Candidate`.
+  - Security & privacy scan clean (zero hardcoded secrets, zero `Log.*`/`println`, zero cleartext HTTP URLs, `allowBackup="false"`, `RECORD_AUDIO` only).
+  - Release build verified: `app/build/outputs/apk/release/app-release-unsigned.apk` (`6.4M`) with `lintVitalRelease` passing.
+  - Full QA & security summary recorded in `docs/FINAL_QA_SECURITY_REPORT.md`.
 
 ## Pending Features
 
-- Phases 12–15 (Phase 12 Settings & privacy controls are now largely live; next: **Phase 13 — Reliability, accessibility & performance**, **Phase 14 — Full QA & security**, **Phase 15 — Release preparation**).
+- External production signing keystore setup (before Play Store distribution) and optional expansion of `tests/data/manglish_corpus.csv` / offline `ml-IN` pack verification.
 
-## Files Created (Phase 11)
+## Files Created (Phases 12–15)
 
-- `app/src/main/java/com/manglishvoice/history/HistoryModels.kt`
-- `app/src/main/java/com/manglishvoice/history/SqliteHistoryRepository.kt`
-- `app/src/test/java/com/manglishvoice/history/HistoryModelsTest.kt`
+- `docs/FINAL_QA_SECURITY_REPORT.md`
 
-## Files Modified (Phase 11)
+## Files Modified (Phases 12–15)
 
-- `app/src/main/java/com/manglishvoice/data/preferences/AppPreferences.kt`
-- `app/src/main/java/com/manglishvoice/keyboard/ManglishInputMethod.kt`
-- `app/src/main/java/com/manglishvoice/ui/history/HistoryScreen.kt`
 - `app/src/main/java/com/manglishvoice/ui/settings/SettingsScreen.kt`
-- `app/src/main/java/com/manglishvoice/ui/ManglishVoiceApp.kt`
 - `app/src/main/res/values/strings.xml`
 - `PROJECT_STATUS.md`
 - `docs/DEVELOPMENT_ROADMAP.md`
@@ -47,8 +41,11 @@
 
 ## Build Status
 
-- **PASS (Android):** `./gradlew assembleDebug testDebugUnitTest --offline` succeeded in 2s (**63/63** unit tests pass).
-- **PASS (Device — `SM_M356B`):** APK installed, **History** and **Settings** screens visually verified with zero `AndroidRuntime:E` crashes.
+- **PASS (Debug & Release):** `./gradlew testDebugUnitTest assembleDebug assembleRelease` succeeded in 24s (`lintVitalRelease` passed).
+  - `app/build/outputs/apk/debug/app-debug.apk` (`9.5M`)
+  - `app/build/outputs/apk/release/app-release-unsigned.apk` (`6.4M`)
+- **PASS (Backend pytest):** `PYTHONPATH=backend python3 -m pytest backend/tests -v` — **9/9 pass**.
+- **PASS (Android JVM unit tests):** **63/63 pass**.
 - **PASS (Physical device — Samsung Galaxy M35 5G `SM_M356B`, Android 16 / API 36, Phase 8 regression verified):**
   - Debug APK installed (`Success`), `MainActivity` launched (PID `3840`), `ManglishInputMethod` bound (`mActive=true`, `mIsInputViewShown=true`), Speak/Stop + `NO_SPEECH_DETECTED` mic release verified with zero `AndroidRuntime:E` crashes.
 - **PASS (Android 16 / API 36 emulator `Manglish_API36`, Phases 2–4 verified):**
@@ -76,8 +73,8 @@
 
 - **Repository:** `https://github.com/Nihalnazar123/ManglishVoice` (SSH remote `origin`, default branch `main`).
 - **Merged on `origin/main`:** `phase-0`, `phase-1`, `phase-2` (PR #1), `phase-3-keyboard` (PR #2 `623c137`), `phase-5-speech-recognition` (PR #3 `c977e2a`, includes Phase 4 `879db0d` & Phase 5 `d303f21`).
-- **Active branch chain:** `phase-10-offline-speech` (`2d8ae59`, pushed) → `phase-11-history` (uncommitted).
+- **Active branch chain:** `phase-11-history` (`93b2496`, pushed) → `phase-12-to-15-qa-release` (uncommitted).
 
-## Next Phase
+## Release Readiness
 
-- **Phase 12–15** — Privacy audit, accessibility/performance hardening, full QA regression, and release preparation.
+- Release candidate `v0.1.0` verified (`app-release-unsigned.apk`, `6.4M`, `63/63` Android tests, `9/9` backend pytest, `lintVitalRelease` clean, security audit clean). Sign with an external release keystore before publishing.

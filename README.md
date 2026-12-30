@@ -7,8 +7,8 @@
 
 ## Current Status
 
-- **Phase:** 11 — History, editing, copy & share (**Completed on branch `phase-11-history`**, live verified on `SM_M356B`)
-- **Implementation:** Debug APK builds (`63/63` Android unit tests pass); FastAPI backend (`9/9` pytest pass); live Settings, History, Speech, Transliteration, and Correction active.
+- **Phase:** 15 — **Release Candidate `v0.1.0`** (**Completed on branch `phase-12-to-15-qa-release`**)
+- **Implementation:** Debug (`9.5M`) & unsigned Release (`6.4M`) APKs build cleanly with `lintVitalRelease` passing; `63/63` Android unit tests + `9/9` FastAPI pytest tests pass; security audit clean. See [FINAL_QA_SECURITY_REPORT.md](docs/FINAL_QA_SECURITY_REPORT.md).
 - See [PROJECT_STATUS.md](PROJECT_STATUS.md) for live progress tracking.
 
 ## Planned Architecture

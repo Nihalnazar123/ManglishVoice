@@ -11,7 +11,7 @@
 
     <!-- Home -->
     <string name="home_tagline">Spoken Malayalam to Manglish — transliteration, not translation.</string>
-    <string name="home_phase_badge">Phase 7 · End-to-End Voice Active</string>
+    <string name="home_phase_badge">v0.1.0 · Release Candidate</string>
     <string name="home_setup_title">Keyboard setup</string>
     <string name="home_setup_progress">%1$d of %2$d steps complete</string>
     <string name="home_setup_continue">Continue setup</string>
@@ -22,7 +22,7 @@
     <string name="home_example_malayalam_2">നിങ്ങൾ എവിടെയാണ്?</string>
     <string name="home_example_manglish_2">Ningal evideyaanu?</string>
     <string name="home_status_note_title">Current build scope</string>
-    <string name="home_status_note_body">Full voice-to-Manglish flow is active: Speak Malayalam (ml-IN), tap Stop, and transliterated Manglish inserts directly into your active text field. Optional correction arrives in Phase 8.</string>
+    <string name="home_status_note_body">Tap Speak on the keyboard, speak Malayalam (ml-IN), and tap Stop to insert Manglish directly. Manage correction, recognition mode, and local history anytime in Settings.</string>
 
     <!-- Setup checklist & shared labels -->
     <string name="status_done">Done</string>
