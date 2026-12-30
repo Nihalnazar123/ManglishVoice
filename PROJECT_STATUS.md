@@ -1,7 +1,7 @@
 # Project Status — Manglish Voice
 
 **Last updated:** 2026-12-30  
-**Current phase:** Phase 5 — Malayalam speech recognition (**Completed on branch `phase-5-speech-recognition`**, ready for review/merge before Phase 6)
+**Current phase:** Phase 6 — Malayalam-to-Manglish transliteration (**Completed on branch `phase-6-transliteration`**, ready for review/merge before Phase 7)
 
 ## Completed Features
 
@@ -10,51 +10,39 @@
 - **Phase 2:** Main UI & onboarding — bottom navigation (`Home`, `History`, `Settings`), live setup checklist, Enable Keyboard / Select Keyboard / Microphone Permission screens, Settings skeleton, History placeholder, `RECORD_AUDIO` permission, unit tests (merged via PR #1, tagged `phase-2`).
 - **Phase 3:** Native Android keyboard — `ManglishInputMethod` (`InputMethodService`), `manglish_method.xml`, `KeyboardState`/`KeyboardLayout`, lightweight native View `ManglishKeyboardView`, light/dark palettes, repeat-on-hold Backspace, real mic permission handoff, unit tests (merged via PR #2 `623c137`, including `skills/`, `rules/`, `tests/`, and `docs/MASTER_AI_DEVELOPMENT_QA_PROMPT.md`).
 - **Phase 4:** Editor session tracking (`EditorSessionManager`), sensitive/action classifier (`EditorClassifier`), grapheme-safe deletion (`UnicodeTextHelper`), balanced batch-edit gateway (`TextInsertionGateway`), API 36 gesture-bar bottom inset fix verified on `Manglish_API36` emulator (`phase-4-safe-insertion`, commit `879db0d`).
-- **Phase 5:**
-  - `SpeechState.kt`: provider-neutral `SpeechError`, `SpeechEngineState` (`Idle`, `Listening`, `Processing`, `PartialResult`, `FinalResult`, `Error` bound to `sessionId`), and pure Kotlin `SpeechErrorMapper`.
-  - `SpeechSessionGuard.kt`: thread-safe generation token guard preventing duplicate terminal callbacks and discarding stale results after stop, cancel, or editor focus changes.
-  - `SpeechEngine.kt`: provider-neutral recognition interface (`ml-IN` default locale, availability & on-device checks, `start`/`stop`/`cancel`/`release`).
-  - `AndroidSpeechEngine.kt`: Android `SpeechRecognizer` adapter (main-thread dispatch, `RECORD_AUDIO` flow, honest API 31+ on-device check, zero text/audio logging, full `destroy()` cleanup on release).
-  - `AndroidManifest.xml`: added `<queries>` entry for `android.speech.RecognitionService` (required for Android 11+ package visibility).
-  - `ManglishKeyboardView`: added `VoiceButtonState` (`IDLE` teal **Speak**, `LISTENING` crimson **Stop**, `PROCESSING` muted **Wait…**) plus `keyboard_key_stop_bg.xml` and dark/light stop colors.
-  - `ManglishInputMethod`: wired Speak/Stop/Processing state machine, cancels active speech on `onStartInput`, `onStartInputView`, `onFinishInputView`, `onFinishInput`, and `onWindowHidden`, releases recognizer on `onDestroy`. Final result does **not** insert raw Malayalam (transliteration & insertion connect in Phases 6–7).
-  - Added 6 JVM unit tests (`SpeechSessionGuardTest`, `SpeechErrorMapperTest`).
+- **Phase 5:** Provider-neutral `SpeechEngine`, `SpeechSessionGuard`, `SpeechErrorMapper`, `AndroidSpeechEngine` (`ml-IN`), `<queries>` entry, Speak/Stop/Processing UI, unit tests + verified live on Samsung Galaxy M35 5G (`SM_M356B`, Android 16) including airplane-mode offline error UI (merged via PR #3 `c977e2a`).
+- **Phase 6:**
+  - `Transliterator.kt`: pure Kotlin provider-neutral interface (`transliterate(input: String): String`).
+  - `MalayalamCharacterTable.kt`: documented Unicode (`U+0D00–U+0D7F`) tables for independent vowels, consonants, dependent vowel signs (matras), chillus, anusvara, visarga, numerals, and 24 common conjunct overrides (`ങ്ങ`, `ഞ്ഞ`, `ന്റ`, `റ്റ`, `ക്ഷ`, etc.).
+  - `MalayalamTransliterator.kt`: deterministic, offline, zero-dependency single-pass transliterator with word-final virama (`samvruthokaram` half-`u`), intervocalic `ട` → `d` voicing (e.g., `എവിടെ` → `evide`), verbatim passthrough for English/digits/punctuation/emoji, and safe handling of stray/malformed Unicode.
+  - Added 10 JVM unit tests in `MalayalamTransliteratorTest.kt` covering vowels, consonants, matras, chillus, conjuncts, anusvara/visarga/virama, numerals, mixed Malayalam/English, emoji, core sentences, and malformed Unicode.
 
 ## Pending Features
 
-- Phases 6–15 (starting with **Phase 6 — Malayalam-to-Manglish transliteration**: deterministic rule-based engine covering vowels, consonants, dependent signs, chillus, conjuncts, punctuation, and mixed English).
-- Physical-device verification of live Malayalam (`ml-IN`) speech recognition accuracy and on-device model availability.
+- Phases 7–15 (starting with **Phase 7 — End-to-end voice-to-Manglish flow**: connect `SpeechEngine` → `MalayalamTransliterator` → `ManglishInputMethod.commitVoiceText()` directly into the active text field without clipboard/confirmation steps).
+- Spoken Malayalam utterance WER/accuracy benchmark on physical device (best run immediately after Phase 7 inserts real Manglish text).
 
-## Files Created (Phase 5)
+## Files Created (Phase 6)
 
-- `app/src/main/java/com/manglishvoice/speech/SpeechState.kt`
-- `app/src/main/java/com/manglishvoice/speech/SpeechSessionGuard.kt`
-- `app/src/main/java/com/manglishvoice/speech/SpeechEngine.kt`
-- `app/src/main/java/com/manglishvoice/speech/AndroidSpeechEngine.kt`
-- `app/src/main/res/drawable/keyboard_key_stop_bg.xml`
-- `app/src/test/java/com/manglishvoice/speech/SpeechSessionGuardTest.kt`
-- `app/src/test/java/com/manglishvoice/speech/SpeechErrorMapperTest.kt`
+- `app/src/main/java/com/manglishvoice/transliteration/Transliterator.kt`
+- `app/src/main/java/com/manglishvoice/transliteration/MalayalamCharacterTable.kt`
+- `app/src/main/java/com/manglishvoice/transliteration/MalayalamTransliterator.kt`
+- `app/src/test/java/com/manglishvoice/transliteration/MalayalamTransliteratorTest.kt`
 
-## Files Modified (Phase 5)
+## Files Modified (Phase 6)
 
-- `app/src/main/AndroidManifest.xml`
-- `app/src/main/java/com/manglishvoice/keyboard/ManglishInputMethod.kt`
-- `app/src/main/java/com/manglishvoice/keyboard/ManglishKeyboardView.kt`
-- `app/src/main/res/values/colors.xml`
-- `app/src/main/res/values-night/colors.xml`
-- `app/src/main/res/values/strings.xml`
 - `PROJECT_STATUS.md`
 - `docs/DEVELOPMENT_ROADMAP.md`
 - `README.md`
 
 ## Build Status
 
-- **PASS:** `./gradlew assembleDebug testDebugUnitTest --offline` succeeded in 8s (41 actionable tasks: 20 executed, 21 up-to-date).
+- **PASS:** `./gradlew assembleDebug testDebugUnitTest --offline` succeeded in 1s (41 actionable tasks: 8 executed, 33 up-to-date).
   - Output APK: `app/build/outputs/apk/debug/app-debug.apk` (9.5 MB)
 
 ## Test Status
 
-- **PASS (JVM unit tests):** `testDebugUnitTest` — **34 tests, 0 failures, 0 errors, 0 skipped**:
+- **PASS (JVM unit tests):** `testDebugUnitTest` — **44 tests, 0 failures, 0 errors, 0 skipped**:
   - `AppConfigTest` (2 tests)
   - `SetupStatusTest` (3 tests)
   - `AppDestinationTest` (1 test)
@@ -66,6 +54,7 @@
   - `TextInsertionGatewayTest` (5 tests)
   - `SpeechSessionGuardTest` (4 tests)
   - `SpeechErrorMapperTest` (2 tests)
+  - `MalayalamTransliteratorTest` (10 tests)
 - **PASS (Android 16 / API 36 emulator `Manglish_API36`, Phases 2–4 verified):**
   - App launch, `Home` / `History` / `Settings` / `Microphone permission` screens, live checklist sync, IME registration/binding, alpha typing (`hi` → backspace `h`), `Shift` + `a` + `?123` + `1` (`A1`), Speak-without-permission launch to mic onboarding, and edge-to-edge gesture-bar clearance verified with zero `AndroidRuntime:E` crashes.
 - **PASS (Physical device — Samsung Galaxy M35 5G `SM_M356B`, Android 16 / API 36, Phase 5 verified):**
@@ -87,11 +76,11 @@
 ## Git Status & Workflow
 
 - **Repository:** `https://github.com/Nihalnazar123/ManglishVoice` (SSH remote `origin`, default branch `main`).
-- **Merged on `origin/main`:** `phase-0`, `phase-1`, `phase-2` (PR #1), `phase-3-keyboard` (PR #2 `623c137`).
-- **Active branch chain:** `phase-4-safe-insertion` (`879db0d`, pushed) → `phase-5-speech-recognition` (uncommitted, ready for review/commit).
+- **Merged on `origin/main`:** `phase-0`, `phase-1`, `phase-2` (PR #1), `phase-3-keyboard` (PR #2 `623c137`), `phase-5-speech-recognition` (PR #3 `c977e2a`, includes Phase 4 `879db0d` & Phase 5 `d303f21`).
+- **Active branch:** `phase-6-transliteration` (branched from `main`, uncommitted).
 
 ## Next Phase
 
-- **Phase 6 — Malayalam-to-Manglish transliteration** (pending user approval):
-  - Deterministic rule-based `MalayalamTransliterator` covering vowels, consonants, dependent signs, chillus, conjuncts, anusvara, visarga, punctuation, numerals, and mixed English.
-  - Comprehensive unit-test corpus including `നാളെ ഞാൻ ഓഫീസിൽ വരും` → `Naale njan office-il varum`.
+- **Phase 7 — End-to-end voice-to-Manglish flow** (pending user approval):
+  - Connect `SpeechEngine` `FinalResult` → `MalayalamTransliterator` → `ManglishInputMethod.commitVoiceText()`.
+  - End-to-end live physical-device testing + initial spoken Malayalam WER check.
