@@ -56,9 +56,11 @@ import com.manglishvoice.ui.theme.ManglishVoiceTheme
 fun SettingsScreen(
     setupStatus: SetupStatus,
     appVersion: String,
+    suggestionsEnabled: Boolean,
     autoCorrectionEnabled: Boolean,
     recognitionMode: RecognitionMode,
     historyEnabled: Boolean,
+    onSuggestionsEnabledChanged: (Boolean) -> Unit,
     onAutoCorrectionChanged: (Boolean) -> Unit,
     onRecognitionModeChanged: (RecognitionMode) -> Unit,
     onHistoryEnabledChanged: (Boolean) -> Unit,
@@ -128,6 +130,13 @@ fun SettingsScreen(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                LiveSwitchRow(
+                    title = stringResource(R.string.settings_suggestions_title),
+                    description = stringResource(R.string.settings_suggestions_desc),
+                    checked = suggestionsEnabled,
+                    onCheckedChange = onSuggestionsEnabledChanged
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 LiveSwitchRow(
                     title = stringResource(R.string.settings_correction_title),
                     description = stringResource(R.string.settings_correction_desc),
@@ -513,10 +522,12 @@ private fun SettingsScreenPreview() {
     ManglishVoiceTheme {
         SettingsScreen(
             setupStatus = SetupStatus(isMicPermissionGranted = true),
-            appVersion = "0.1.0",
+            appVersion = "0.2.0",
+            suggestionsEnabled = true,
             autoCorrectionEnabled = true,
             recognitionMode = RecognitionMode.AUTO,
             historyEnabled = true,
+            onSuggestionsEnabledChanged = {},
             onAutoCorrectionChanged = {},
             onRecognitionModeChanged = {},
             onHistoryEnabledChanged = {},

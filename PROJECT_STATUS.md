@@ -1,7 +1,7 @@
 # Project Status — Manglish Voice
 
 **Last updated:** 2026-12-30  
-**Current phase:** Phases 12–15 — Privacy, hardening, full QA & release candidate (**Completed on branch `phase-12-to-15-qa-release`**)
+**Current phase:** **v2.0 Smart Keyboard (`v0.2.0`) — Phases 1–4 Complete** on branch `v2-smart-bilingual-suggestions`
 
 ## Completed Features
 
@@ -17,11 +17,12 @@
 - **Phase 9:** Optional FastAPI backend (`GET /health`, `POST /v1/manglish/convert`), constant-time `X-API-Key`, rate limiter, HTTPS-only `RemoteApiConfig`, 9/9 pytest + 57/57 Android tests (`phase-9-backend-api`, commit `58ba14f`).
 - **Phase 10:** Offline Malayalam ASR evaluation (`docs/OFFLINE_SPEECH_EVALUATION.md`), `RecognitionMode` + honest `SpeechModeRouter`, API 33+ `checkOfflineSupport()`/`requestOfflineModelDownload()`, and live Settings wiring (`phase-10-offline-speech`, commits `3c71a0d`, `2d8ae59`).
 - **Phase 11:** `HistoryModels`, parameterized `SqliteHistoryRepository` (zero raw audio), live `HistoryScreen` (edit/copy/share/delete/clear-all), and live Settings privacy controls (`phase-11-history`, commit `93b2496`).
-- **Phases 12–15 (Final QA, Hardening & Release Candidate):**
-  - Removed unused `PlannedSwitchRow` / `PlannedInfoRow` stubs from `SettingsScreen.kt` and updated Home badge to `v0.1.0 · Release Candidate`.
-  - Security & privacy scan clean (zero hardcoded secrets, zero `Log.*`/`println`, zero cleartext HTTP URLs, `allowBackup="false"`, `RECORD_AUDIO` only).
-  - Release build verified: `app/build/outputs/apk/release/app-release-unsigned.apk` (`6.4M`) with `lintVitalRelease` passing.
-  - Full QA & security summary recorded in `docs/FINAL_QA_SECURITY_REPORT.md`.
+- **v2 Phases 1–4 (`v0.2.0`, branch `v2-smart-bilingual-suggestions`):**
+  - Unified offline bilingual English + Manglish suggestion engine (`BilingualSuggestionEngine`, `BilingualDictionary`, `SuggestionModels`, `WordContextHelper`).
+  - Atomic composing/word replacement (`TextInsertionGateway.replaceWordBeforeCursor`) + `onUpdateSelection` tracking + sensitive-field suppression.
+  - Single horizontally scrollable suggestion strip beside persistent **Speak** button + explicit **Cancel** & **Stop** during voice mode.
+  - Live **Bilingual suggestions** ON/OFF toggle in Settings (`AppPreferences`, `SettingsScreen`), version bumped to `0.2.0` (`versionCode 2`).
+  - Full QA report in `docs/V2_SMART_KEYBOARD_QA_REPORT.md` (`71/71` unit tests pass, `lintVitalRelease` clean, `app-release-unsigned.apk` `6.4M`, `v0.2.0` Settings verified on `SM_M356B`).
 
 ## Pending Features
 

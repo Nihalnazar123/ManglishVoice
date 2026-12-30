@@ -11,7 +11,7 @@
 
     <!-- Home -->
     <string name="home_tagline">Spoken Malayalam to Manglish — transliteration, not translation.</string>
-    <string name="home_phase_badge">v0.1.0 · Release Candidate</string>
+    <string name="home_phase_badge">v0.2.0 · Smart Keyboard</string>
     <string name="home_setup_title">Keyboard setup</string>
     <string name="home_setup_progress">%1$d of %2$d steps complete</string>
     <string name="home_setup_continue">Continue setup</string>
@@ -99,6 +99,8 @@
     <string name="settings_section_privacy">History &amp; privacy</string>
     <string name="settings_section_about">About</string>
 
+    <string name="settings_suggestions_title">Bilingual suggestions</string>
+    <string name="settings_suggestions_desc">Show English and Manglish suggestions together in one strip while typing.</string>
     <string name="settings_correction_title">Automatic Manglish correction</string>
     <string name="settings_correction_desc">Conservative local spelling and spacing polish without translating meaning.</string>
     <string name="settings_mode_title">Recognition mode</string>

@@ -66,6 +66,7 @@ fun ManglishVoiceApp(
     var activeSetupStep by rememberSaveable { mutableStateOf(initialSetupStep) }
     var inGuidedSetup by rememberSaveable { mutableStateOf(false) }
     var setupStatus by remember { mutableStateOf(SystemSetupHelper.readSetupStatus(context)) }
+    var suggestionsEnabled by remember { mutableStateOf(appPreferences.isSuggestionsEnabled()) }
     var autoCorrectionEnabled by remember { mutableStateOf(appPreferences.isAutoCorrectionEnabled()) }
     var recognitionMode by remember { mutableStateOf(appPreferences.getRecognitionMode()) }
     var historyEnabled by remember { mutableStateOf(appPreferences.isHistoryEnabled()) }
@@ -256,9 +257,14 @@ fun ManglishVoiceApp(
                 MainTab.SETTINGS -> SettingsScreen(
                     setupStatus = setupStatus,
                     appVersion = appVersion,
+                    suggestionsEnabled = suggestionsEnabled,
                     autoCorrectionEnabled = autoCorrectionEnabled,
                     recognitionMode = recognitionMode,
                     historyEnabled = historyEnabled,
+                    onSuggestionsEnabledChanged = { enabled ->
+                        suggestionsEnabled = enabled
+                        appPreferences.setSuggestionsEnabled(enabled)
+                    },
                     onAutoCorrectionChanged = { enabled ->
                         autoCorrectionEnabled = enabled
                         appPreferences.setAutoCorrectionEnabled(enabled)
