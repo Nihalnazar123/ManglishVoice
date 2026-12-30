@@ -7,8 +7,8 @@
 
 ## Current Status
 
-- **Phase:** 8 — Automatic Manglish correction (**Completed on branch `phase-8-correction`**, ready for review/merge before Phase 9)
-- **Implementation:** Debug APK builds (`app/build/outputs/apk/debug/app-debug.apk`, 9.5 MB) and verified on `SM_M356B`; 55/55 unit tests pass.
+- **Phase:** 9 — Online backend & API integration (**Completed on branch `phase-9-backend-api`**)
+- **Implementation:** Debug APK builds (`57/57` Android unit tests pass) and optional FastAPI backend verified (`9/9` pytest tests pass).
 - See [PROJECT_STATUS.md](PROJECT_STATUS.md) for live progress tracking.
 
 ## Planned Architecture

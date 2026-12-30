@@ -1,7 +1,7 @@
 # Project Status — Manglish Voice
 
 **Last updated:** 2026-12-30  
-**Current phase:** Phase 8 — Automatic Manglish correction (**Completed on branch `phase-8-correction`**, ready for review/merge before Phase 9)
+**Current phase:** Phase 9 — Online backend & API integration (**Completed on branch `phase-9-backend-api`**, ready for review/merge before Phase 10)
 
 ## Completed Features
 
@@ -13,52 +13,46 @@
 - **Phase 5:** Provider-neutral `SpeechEngine`, `SpeechSessionGuard`, `SpeechErrorMapper`, `AndroidSpeechEngine` (`ml-IN`), `<queries>` entry, Speak/Stop/Processing UI, unit tests + verified live on Samsung Galaxy M35 5G (`SM_M356B`, Android 16) including airplane-mode offline error UI (merged via PR #3 `c977e2a`).
 - **Phase 6:** Pure Kotlin `Transliterator`, `MalayalamCharacterTable`, `MalayalamTransliterator` (vowels, consonants, matras, chillus, 24 conjuncts, word-final virama, intervocalic `ട` → `d`), 10 unit tests + live SM_M356B regression pass (`phase-6-transliteration`, commit `3b41cbb`).
 - **Phase 7:** `ManglishPipeline` wired `SpeechEngineState.FinalResult` → `MalayalamTransliterator` → `TextInsertionGateway.commitText()` with smart leading-space formatting; 48/48 tests + live spoken Malayalam → Manglish test verified accurate on `SM_M356B` (`phase-7-end-to-end`, commit `9071328`).
-- **Phase 8:**
-  - `ManglishCorrector.kt`: provider-neutral interface + `CorrectionResult(rawText, finalText, wasCorrected, usedFallback)`.
-  - `ConservativeManglishCorrector.kt`: pure Kotlin, offline, deterministic conservative corrector (repeated-space & punctuation cleanup + high-confidence loanword/pronoun spelling normalizations such as `oopheesil` → `office-il`, `njaan` → `njan`, `meettingil` → `meeting-il`). Preserves ambiguous words/names (e.g., `Basil`), numbers, mixed English, and emoji; validates output length ratio before accepting.
-  - `ManglishPipeline.kt`: integrated optional opt-in correction (`isCorrectionEnabledProvider = { false }` by default until DataStore toggle in Phase 12), catching exceptions and blank outputs with fail-open fallback to raw transliteration (`usedCorrectionFallback = true`).
-  - Added 7 JVM unit tests (`ConservativeManglishCorrectorTest`: 5, `ManglishPipelineTest`: +2).
+- **Phase 8:** `ManglishCorrector`, offline `ConservativeManglishCorrector`, opt-in pipeline integration with fail-open fallback, 70-entry `tests/data/manglish_corpus.csv` (`phase-8-correction`, commit `7764089`).
+- **Phase 9:**
+  - Optional FastAPI backend in `backend/app/`: `GET /health` and `POST /v1/manglish/convert` (`schemas.py`, `main.py`, `security.py`, `transliteration.py`, `requirements.txt`, `.env.example`).
+  - Constant-time `X-API-Key` verification (server env var only — zero secrets in APK), in-memory per-IP sliding-window rate limiter, strict request validation (`1..1000` chars, non-blank), and zero user-text logging.
+  - Android remote contract `RemoteApiConfig.kt` + `RemoteManglishClient` interface enforcing HTTPS-only URLs and bounded timeouts (no `INTERNET` permission added yet).
+  - Tests: `backend/tests/test_core.py` (5/5 stdlib tests passing incl. all 70 corpus entries), `backend/tests/test_api.py` (4/4 FastAPI `TestClient` contract tests passing via `pytest`), `RemoteApiConfigTest.kt` (2/2 JVM tests passing).
 
 ## Pending Features
 
-- Phases 9–15 (starting with **Phase 9 — Online backend & API integration**: optional FastAPI backend `POST /v1/manglish/convert`, validation, timeouts, TLS, tests, zero secrets in APK).
+- Phases 10–15 (starting with **Phase 10 — Offline Malayalam speech recognition**: model evaluation, license/size/perf check, and honest offline routing).
 
-## Files Created (Phase 8)
+## Files Created (Phase 9)
 
-- `app/src/main/java/com/manglishvoice/transliteration/ManglishCorrector.kt`
-- `app/src/main/java/com/manglishvoice/transliteration/ConservativeManglishCorrector.kt`
-- `app/src/test/java/com/manglishvoice/transliteration/ConservativeManglishCorrectorTest.kt`
+- `backend/requirements.txt`
+- `backend/.env.example`
+- `backend/app/__init__.py`
+- `backend/app/main.py`
+- `backend/app/schemas.py`
+- `backend/app/security.py`
+- `backend/app/transliteration.py`
+- `backend/tests/test_core.py`
+- `backend/tests/test_api.py`
+- `app/src/main/java/com/manglishvoice/data/remote/RemoteApiConfig.kt`
+- `app/src/test/java/com/manglishvoice/data/remote/RemoteApiConfigTest.kt`
 
-## Files Modified (Phase 8)
+## Files Modified (Phase 9)
 
-- `app/src/main/java/com/manglishvoice/transliteration/ManglishPipeline.kt`
-- `app/src/test/java/com/manglishvoice/transliteration/ManglishPipelineTest.kt`
 - `PROJECT_STATUS.md`
 - `docs/DEVELOPMENT_ROADMAP.md`
 - `README.md`
 
 ## Build Status
 
-- **PASS:** `./gradlew assembleDebug testDebugUnitTest --offline` succeeded in 1s (41 actionable tasks: 8 executed, 33 up-to-date).
-  - Output APK: `app/build/outputs/apk/debug/app-debug.apk` (9.5 MB)
+- **PASS (Android):** `./gradlew assembleDebug testDebugUnitTest --offline` succeeded in 1s (41 actionable tasks: 11 executed, 30 up-to-date).
+- **PASS (Python syntax):** `python3 -m py_compile backend/app/*.py backend/tests/*.py` succeeded.
 
 ## Test Status
 
-- **PASS (JVM unit tests):** `testDebugUnitTest` — **55 tests, 0 failures, 0 errors, 0 skipped**:
-  - `AppConfigTest` (2 tests)
-  - `SetupStatusTest` (3 tests)
-  - `AppDestinationTest` (1 test)
-  - `SystemSetupHelperTest` (2 tests)
-  - `KeyboardStateTest` (4 tests)
-  - `EditorSessionManagerTest` (3 tests)
-  - `EditorClassifierTest` (4 tests)
-  - `UnicodeTextHelperTest` (4 tests)
-  - `TextInsertionGatewayTest` (5 tests)
-  - `SpeechSessionGuardTest` (4 tests)
-  - `SpeechErrorMapperTest` (2 tests)
-  - `ConservativeManglishCorrectorTest` (5 tests)
-  - `MalayalamTransliteratorTest` (10 tests)
-  - `ManglishPipelineTest` (6 tests)
+- **PASS (Android JVM unit tests):** **57 tests, 0 failures, 0 errors, 0 skipped** (includes `RemoteApiConfigTest`: 2 new tests).
+- **PASS (Python backend tests):** `PYTHONPATH=backend python3 -m pytest backend/tests -v` — **9 passed, 0 failed, 0 skipped** (`test_api.py`: 4/4 HTTP tests, `test_core.py`: 5/5 core tests).
 - **PASS (Physical device — Samsung Galaxy M35 5G `SM_M356B`, Android 16 / API 36, Phase 8 regression verified):**
   - Debug APK installed (`Success`), `MainActivity` launched (PID `3840`), `ManglishInputMethod` bound (`mActive=true`, `mIsInputViewShown=true`), Speak/Stop + `NO_SPEECH_DETECTED` mic release verified with zero `AndroidRuntime:E` crashes.
 - **PASS (Android 16 / API 36 emulator `Manglish_API36`, Phases 2–4 verified):**
@@ -86,9 +80,9 @@
 
 - **Repository:** `https://github.com/Nihalnazar123/ManglishVoice` (SSH remote `origin`, default branch `main`).
 - **Merged on `origin/main`:** `phase-0`, `phase-1`, `phase-2` (PR #1), `phase-3-keyboard` (PR #2 `623c137`), `phase-5-speech-recognition` (PR #3 `c977e2a`, includes Phase 4 `879db0d` & Phase 5 `d303f21`).
-- **Active branch chain:** `phase-7-end-to-end` (`9071328`, pushed) → `phase-8-correction` (uncommitted).
+- **Active branch chain:** `phase-8-correction` (`7764089`, pushed) → `phase-9-backend-api` (uncommitted).
 
 ## Next Phase
 
-- **Phase 9 — Online backend & API integration** (pending user approval):
-  - Optional FastAPI backend (`backend/`) with `POST /v1/manglish/convert`, request validation, timeouts, TLS, automated pytest suite, and zero secrets in the Android APK.
+- **Phase 10 — Offline Malayalam speech recognition** (pending user approval):
+  - Evaluate Malayalam-capable local models (Vosk / Whisper / on-device SODA packs), document licence, size, latency, memory, and honest offline routing.
