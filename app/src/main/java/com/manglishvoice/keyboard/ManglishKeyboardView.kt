@@ -20,6 +20,15 @@ import androidx.core.view.WindowInsetsCompat
 import com.manglishvoice.R
 
 /**
+ * Visual states for the toolbar voice action button.
+ */
+enum class VoiceButtonState {
+    IDLE,
+    LISTENING,
+    PROCESSING
+}
+
+/**
  * Lightweight native View QWERTY keyboard for Manglish Voice.
  * Uses standard Android Views instead of Compose for fast IME startup and low memory overhead.
  */
@@ -36,6 +45,9 @@ class ManglishKeyboardView(
     private val mainHandler = Handler(Looper.getMainLooper())
     private var statusView: TextView? = null
     private var micButtonView: LinearLayout? = null
+    private var micTextView: TextView? = null
+    private var isVoiceAllowed: Boolean = true
+    private var voiceButtonState: VoiceButtonState = VoiceButtonState.IDLE
     private val keysContainer: LinearLayout
     private val letterButtons = mutableListOf<TextView>()
     private var shiftButton: ImageView? = null
@@ -94,13 +106,57 @@ class ManglishKeyboardView(
     }
 
     fun setVoiceEnabled(enabled: Boolean) {
+        isVoiceAllowed = enabled
+        if (!enabled) {
+            voiceButtonState = VoiceButtonState.IDLE
+        }
+        renderVoiceButton()
+    }
+
+    fun setVoiceButtonState(state: VoiceButtonState) {
+        voiceButtonState = state
+        renderVoiceButton()
+    }
+
+    private fun renderVoiceButton() {
         val mic = micButtonView ?: return
-        mic.isEnabled = enabled
-        mic.isClickable = enabled
-        mic.alpha = if (enabled) 1f else 0.35f
-        mic.contentDescription = context.getString(
-            if (enabled) R.string.kb_cd_mic else R.string.kb_mic_disabled_sensitive
-        )
+        val label = micTextView ?: return
+        if (!isVoiceAllowed) {
+            mic.isEnabled = false
+            mic.isClickable = false
+            mic.alpha = 0.35f
+            mic.background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_mic_bg)
+            label.text = context.getString(R.string.kb_mic_label)
+            mic.contentDescription = context.getString(R.string.kb_mic_disabled_sensitive)
+            return
+        }
+
+        when (voiceButtonState) {
+            VoiceButtonState.IDLE -> {
+                mic.isEnabled = true
+                mic.isClickable = true
+                mic.alpha = 1f
+                mic.background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_mic_bg)
+                label.text = context.getString(R.string.kb_mic_label)
+                mic.contentDescription = context.getString(R.string.kb_cd_mic)
+            }
+            VoiceButtonState.LISTENING -> {
+                mic.isEnabled = true
+                mic.isClickable = true
+                mic.alpha = 1f
+                mic.background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_stop_bg)
+                label.text = context.getString(R.string.kb_stop_label)
+                mic.contentDescription = context.getString(R.string.kb_cd_stop)
+            }
+            VoiceButtonState.PROCESSING -> {
+                mic.isEnabled = false
+                mic.isClickable = false
+                mic.alpha = 0.7f
+                mic.background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_mic_bg)
+                label.text = context.getString(R.string.kb_processing_label)
+                mic.contentDescription = context.getString(R.string.kb_cd_processing)
+            }
+        }
     }
 
     fun release() {
@@ -163,6 +219,7 @@ class ManglishKeyboardView(
         micButton.addView(micIcon)
         micButton.addView(micText)
         micButtonView = micButton
+        micTextView = micText
         toolbar.addView(micButton)
 
         return toolbar

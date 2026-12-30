@@ -14,4 +14,6 @@
     <color name="kb_accent_pressed">#115E59</color>
     <color name="kb_on_accent">#FFFFFF</color>
     <color name="kb_shift_active_bg">#CCFBF1</color>
+    <color name="kb_stop">#DC2626</color>
+    <color name="kb_stop_pressed">#B91C1C</color>
 </resources>
