@@ -313,7 +313,7 @@ class ManglishInputMethod : InputMethodService() {
     }
 
     private fun refreshSuggestions(session: EditorSession) {
-        if (!session.isActive || session.isSensitive) {
+        if (!session.isActive || session.isSensitive || appPreferences?.isSuggestionsEnabled() == false) {
             currentWordContext = WordContext("", null)
             keyboardView?.showSuggestions(emptyList())
             return

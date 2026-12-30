@@ -7,8 +7,8 @@
 
 ## Current Status
 
-- **Phase:** 15 — **Release Candidate `v0.1.0`** (**Completed on branch `phase-12-to-15-qa-release`**)
-- **Implementation:** Debug (`9.5M`) & unsigned Release (`6.4M`) APKs build cleanly with `lintVitalRelease` passing; `63/63` Android unit tests + `9/9` FastAPI pytest tests pass; security audit clean. See [FINAL_QA_SECURITY_REPORT.md](docs/FINAL_QA_SECURITY_REPORT.md).
+- **Phase:** **v2.0 Smart Keyboard (`v0.2.0`)** — All 4 phases complete on branch `v2-smart-bilingual-suggestions`
+- **Implementation:** Unified English + Manglish suggestion strip, persistent mic with **Cancel/Stop**, live Settings toggle, `71/71` Android unit tests + `9/9` FastAPI pytest tests pass, `lintVitalRelease` clean. See [V2_SMART_KEYBOARD_QA_REPORT.md](docs/V2_SMART_KEYBOARD_QA_REPORT.md).
 - See [PROJECT_STATUS.md](PROJECT_STATUS.md) for live progress tracking.
 
 ## Planned Architecture
