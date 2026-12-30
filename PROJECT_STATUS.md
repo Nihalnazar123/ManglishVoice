@@ -1,7 +1,7 @@
 # Project Status — Manglish Voice
 
 **Last updated:** 2026-12-30  
-**Current phase:** Phase 9 — Online backend & API integration (**Completed on branch `phase-9-backend-api`**, ready for review/merge before Phase 10)
+**Current phase:** Phase 10 — Offline Malayalam speech recognition (**Completed with documented limitation on branch `phase-10-offline-speech`**)
 
 ## Completed Features
 
@@ -14,31 +14,24 @@
 - **Phase 6:** Pure Kotlin `Transliterator`, `MalayalamCharacterTable`, `MalayalamTransliterator` (vowels, consonants, matras, chillus, 24 conjuncts, word-final virama, intervocalic `ട` → `d`), 10 unit tests + live SM_M356B regression pass (`phase-6-transliteration`, commit `3b41cbb`).
 - **Phase 7:** `ManglishPipeline` wired `SpeechEngineState.FinalResult` → `MalayalamTransliterator` → `TextInsertionGateway.commitText()` with smart leading-space formatting; 48/48 tests + live spoken Malayalam → Manglish test verified accurate on `SM_M356B` (`phase-7-end-to-end`, commit `9071328`).
 - **Phase 8:** `ManglishCorrector`, offline `ConservativeManglishCorrector`, opt-in pipeline integration with fail-open fallback, 70-entry `tests/data/manglish_corpus.csv` (`phase-8-correction`, commit `7764089`).
-- **Phase 9:**
-  - Optional FastAPI backend in `backend/app/`: `GET /health` and `POST /v1/manglish/convert` (`schemas.py`, `main.py`, `security.py`, `transliteration.py`, `requirements.txt`, `.env.example`).
-  - Constant-time `X-API-Key` verification (server env var only — zero secrets in APK), in-memory per-IP sliding-window rate limiter, strict request validation (`1..1000` chars, non-blank), and zero user-text logging.
-  - Android remote contract `RemoteApiConfig.kt` + `RemoteManglishClient` interface enforcing HTTPS-only URLs and bounded timeouts (no `INTERNET` permission added yet).
-  - Tests: `backend/tests/test_core.py` (5/5 stdlib tests passing incl. all 70 corpus entries), `backend/tests/test_api.py` (4/4 FastAPI `TestClient` contract tests passing via `pytest`), `RemoteApiConfigTest.kt` (2/2 JVM tests passing).
+- **Phase 9:** Optional FastAPI backend (`GET /health`, `POST /v1/manglish/convert`), constant-time `X-API-Key`, rate limiter, HTTPS-only `RemoteApiConfig`, 9/9 pytest + 57/57 Android tests (`phase-9-backend-api`, commit `58ba14f`).
+- **Phase 10:**
+  - `docs/OFFLINE_SPEECH_EVALUATION.md`: honest evaluation of Android on-device `SpeechRecognizer` (SODA `ml-IN`), Vosk, Whisper (`whisper.cpp`), and IndicConformer/IndicWhisper, grounded in the real `SM_M356B` `error 12` finding.
+  - `RecognitionMode.kt`: `RecognitionMode` (`AUTO`, `ONLINE`, `OFFLINE`), `OfflineAvailability`, `RouteDecision`, and privacy-respecting `SpeechModeRouter` (**never** silently falls back to online when `OFFLINE` mode is selected).
+  - Added 4 JVM unit tests in `SpeechModeRouterTest.kt` (`61/61` total passing).
 
 ## Pending Features
 
-- Phases 10–15 (starting with **Phase 10 — Offline Malayalam speech recognition**: model evaluation, license/size/perf check, and honest offline routing).
+- Phases 11–15 (starting with **Phase 11 — History, editing, copy & share** using Room or local persistence with clear/disable controls and zero raw audio).
+- Verified offline Malayalam model/language pack on physical devices (blocked until Google `ml-IN` pack download or optional `whisper.cpp` evaluation is approved).
 
-## Files Created (Phase 9)
+## Files Created (Phase 10)
 
-- `backend/requirements.txt`
-- `backend/.env.example`
-- `backend/app/__init__.py`
-- `backend/app/main.py`
-- `backend/app/schemas.py`
-- `backend/app/security.py`
-- `backend/app/transliteration.py`
-- `backend/tests/test_core.py`
-- `backend/tests/test_api.py`
-- `app/src/main/java/com/manglishvoice/data/remote/RemoteApiConfig.kt`
-- `app/src/test/java/com/manglishvoice/data/remote/RemoteApiConfigTest.kt`
+- `docs/OFFLINE_SPEECH_EVALUATION.md`
+- `app/src/main/java/com/manglishvoice/speech/RecognitionMode.kt`
+- `app/src/test/java/com/manglishvoice/speech/SpeechModeRouterTest.kt`
 
-## Files Modified (Phase 9)
+## Files Modified (Phase 10)
 
 - `PROJECT_STATUS.md`
 - `docs/DEVELOPMENT_ROADMAP.md`
@@ -46,13 +39,8 @@
 
 ## Build Status
 
-- **PASS (Android):** `./gradlew assembleDebug testDebugUnitTest --offline` succeeded in 1s (41 actionable tasks: 11 executed, 30 up-to-date).
-- **PASS (Python syntax):** `python3 -m py_compile backend/app/*.py backend/tests/*.py` succeeded.
-
-## Test Status
-
-- **PASS (Android JVM unit tests):** **57 tests, 0 failures, 0 errors, 0 skipped** (includes `RemoteApiConfigTest`: 2 new tests).
-- **PASS (Python backend tests):** `PYTHONPATH=backend python3 -m pytest backend/tests -v` — **9 passed, 0 failed, 0 skipped** (`test_api.py`: 4/4 HTTP tests, `test_core.py`: 5/5 core tests).
+- **PASS (Android):** `./gradlew assembleDebug testDebugUnitTest --offline` succeeded in 1s (`61/61` unit tests pass).
+- **PASS (Python backend):** `PYTHONPATH=backend python3 -m pytest backend/tests -v` — `9/9` pass.
 - **PASS (Physical device — Samsung Galaxy M35 5G `SM_M356B`, Android 16 / API 36, Phase 8 regression verified):**
   - Debug APK installed (`Success`), `MainActivity` launched (PID `3840`), `ManglishInputMethod` bound (`mActive=true`, `mIsInputViewShown=true`), Speak/Stop + `NO_SPEECH_DETECTED` mic release verified with zero `AndroidRuntime:E` crashes.
 - **PASS (Android 16 / API 36 emulator `Manglish_API36`, Phases 2–4 verified):**
@@ -80,9 +68,8 @@
 
 - **Repository:** `https://github.com/Nihalnazar123/ManglishVoice` (SSH remote `origin`, default branch `main`).
 - **Merged on `origin/main`:** `phase-0`, `phase-1`, `phase-2` (PR #1), `phase-3-keyboard` (PR #2 `623c137`), `phase-5-speech-recognition` (PR #3 `c977e2a`, includes Phase 4 `879db0d` & Phase 5 `d303f21`).
-- **Active branch chain:** `phase-8-correction` (`7764089`, pushed) → `phase-9-backend-api` (uncommitted).
+- **Active branch chain:** `phase-9-backend-api` (`58ba14f`, pushed) → `phase-10-offline-speech` (uncommitted).
 
 ## Next Phase
 
-- **Phase 10 — Offline Malayalam speech recognition** (pending user approval):
-  - Evaluate Malayalam-capable local models (Vosk / Whisper / on-device SODA packs), document licence, size, latency, memory, and honest offline routing.
+- **Phase 11 — History, editing, copy & share** (pending user approval).

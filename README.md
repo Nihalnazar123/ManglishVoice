@@ -7,8 +7,8 @@
 
 ## Current Status
 
-- **Phase:** 9 — Online backend & API integration (**Completed on branch `phase-9-backend-api`**)
-- **Implementation:** Debug APK builds (`57/57` Android unit tests pass) and optional FastAPI backend verified (`9/9` pytest tests pass).
+- **Phase:** 10 — Offline Malayalam speech recognition (**Completed with documented limitation on branch `phase-10-offline-speech`**)
+- **Implementation:** Debug APK builds (`61/61` Android unit tests pass); FastAPI backend (`9/9` pytest pass); offline evaluation and honest `SpeechModeRouter` documented.
 - See [PROJECT_STATUS.md](PROJECT_STATUS.md) for live progress tracking.
 
 ## Planned Architecture

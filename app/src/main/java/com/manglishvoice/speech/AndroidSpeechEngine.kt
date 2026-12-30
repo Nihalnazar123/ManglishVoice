@@ -7,8 +7,11 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.RecognitionListener
+import android.speech.RecognitionSupport
+import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import androidx.core.content.ContextCompat
 
 /**
  * [SpeechEngine] adapter backed by Android's [SpeechRecognizer].
@@ -43,6 +46,72 @@ class AndroidSpeechEngine(
         }
     }
 
+    override fun checkOfflineSupport(
+        locale: String,
+        onResult: (OfflineAvailability) -> Unit
+    ) {
+        runOnMain {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !isOnDeviceAvailable()) {
+                onResult(OfflineAvailability.UnsupportedDevice)
+                return@runOnMain
+            }
+
+            val onDeviceRecognizer = runCatching {
+                SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
+            }.getOrNull() ?: run {
+                onResult(OfflineAvailability.UnsupportedDevice)
+                return@runOnMain
+            }
+
+            val intent = buildRecognitionIntent(locale)
+            runCatching {
+                onDeviceRecognizer.checkRecognitionSupport(
+                    intent,
+                    ContextCompat.getMainExecutor(appContext),
+                    object : RecognitionSupportCallback {
+                        override fun onSupportResult(support: RecognitionSupport) {
+                            val availability = when {
+                                support.installedOnDeviceLanguages.any { it.equals(locale, ignoreCase = true) } ->
+                                    OfflineAvailability.Available("android-on-device-$locale")
+                                support.supportedOnDeviceLanguages.any { it.equals(locale, ignoreCase = true) } ->
+                                    OfflineAvailability.LanguagePackMissing
+                                support.pendingOnDeviceLanguages.any { it.equals(locale, ignoreCase = true) } ->
+                                    OfflineAvailability.LanguagePackMissing
+                                else -> OfflineAvailability.UnsupportedDevice
+                            }
+                            runCatching { onDeviceRecognizer.destroy() }
+                            onResult(availability)
+                        }
+
+                        override fun onError(error: Int) {
+                            runCatching { onDeviceRecognizer.destroy() }
+                            onResult(OfflineAvailability.LanguagePackMissing)
+                        }
+                    }
+                )
+            }.onFailure {
+                runCatching { onDeviceRecognizer.destroy() }
+                onResult(OfflineAvailability.UnsupportedDevice)
+            }
+        }
+    }
+
+    override fun requestOfflineModelDownload(locale: String): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !isOnDeviceAvailable()) {
+            return false
+        }
+        val onDeviceRecognizer = runCatching {
+            SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
+        }.getOrNull() ?: return false
+
+        return runCatching {
+            onDeviceRecognizer.triggerModelDownload(buildRecognitionIntent(locale))
+            true
+        }.getOrDefault(false).also {
+            mainHandler.postDelayed({ runCatching { onDeviceRecognizer.destroy() } }, 1_000L)
+        }
+    }
+
     override fun start(editorSessionId: Long, locale: String) {
         runOnMain {
             if (!isAvailable()) {
@@ -64,13 +133,7 @@ class AndroidSpeechEngine(
                 return@runOnMain
             }
 
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, locale)
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
-            }
+            val intent = buildRecognitionIntent(locale)
 
             listener.onStateChanged(SpeechEngineState.Listening(editorSessionId))
             runCatching {
@@ -165,6 +228,16 @@ class AndroidSpeechEngine(
 
         recognizer = instance
         return instance
+    }
+
+    private fun buildRecognitionIntent(locale: String): Intent {
+        return Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, locale)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
+        }
     }
 
     private fun extractTopHypothesis(bundle: Bundle?): String {
