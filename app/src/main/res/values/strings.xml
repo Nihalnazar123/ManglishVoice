@@ -87,9 +87,16 @@
     <string name="settings_section_about">About</string>
 
     <string name="settings_correction_title">Automatic Manglish correction</string>
-    <string name="settings_correction_desc">Conservative spelling and spacing polish without changing meaning. Planned for Phase 8.</string>
+    <string name="settings_correction_desc">Conservative local spelling and spacing polish without translating meaning.</string>
     <string name="settings_mode_title">Recognition mode</string>
-    <string name="settings_mode_desc">Auto / Online / Offline (honest availability; no silent online fallback in offline-only mode). Planned for Phases 9–10.</string>
+    <string name="settings_mode_desc">Auto / Online / Offline (honest availability; no silent online fallback in offline-only mode).</string>
+    <string name="settings_mode_auto">Auto</string>
+    <string name="settings_mode_online">Online</string>
+    <string name="settings_mode_offline">Offline</string>
+    <string name="settings_mode_auto_desc">Uses offline speech if available, otherwise online recognition.</string>
+    <string name="settings_mode_online_desc">Always uses online speech recognition (requires internet).</string>
+    <string name="settings_mode_offline_desc">Offline only — never falls back silently to online recognition.</string>
+    <string name="settings_dialog_close">Close</string>
     <string name="settings_history_toggle_title">Save conversion history</string>
     <string name="settings_history_toggle_desc">Store converted text locally with Room (no raw audio). Planned for Phase 11.</string>
     <string name="settings_clear_history_title">Clear history</string>
@@ -123,6 +130,7 @@
     <string name="kb_speech_err_network">Network unavailable for speech</string>
     <string name="kb_speech_err_timeout">Speech timed out — try again</string>
     <string name="kb_speech_err_language">Malayalam (ml-IN) not supported here</string>
+    <string name="kb_speech_err_offline_unavailable">Offline ml-IN pack not installed on device</string>
     <string name="kb_speech_err_generic">Speech recognition failed — try again</string>
     <string name="kb_mic_phase_notice">Voice input arrives in Phase 5</string>
     <string name="kb_mic_permission_notice">Opening app to allow microphone…</string>

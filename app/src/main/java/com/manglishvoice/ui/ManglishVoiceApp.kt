@@ -36,6 +36,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.manglishvoice.R
+import com.manglishvoice.data.preferences.AppPreferences
+import com.manglishvoice.speech.RecognitionMode
 import com.manglishvoice.ui.history.HistoryScreen
 import com.manglishvoice.ui.home.HomeScreen
 import com.manglishvoice.ui.navigation.AppScreen
@@ -54,6 +56,7 @@ fun ManglishVoiceApp(
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
+    val appPreferences = remember(context) { AppPreferences(context) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val view = LocalView.current
 
@@ -61,6 +64,8 @@ fun ManglishVoiceApp(
     var activeSetupStep by rememberSaveable { mutableStateOf(initialSetupStep) }
     var inGuidedSetup by rememberSaveable { mutableStateOf(false) }
     var setupStatus by remember { mutableStateOf(SystemSetupHelper.readSetupStatus(context)) }
+    var autoCorrectionEnabled by remember { mutableStateOf(appPreferences.isAutoCorrectionEnabled()) }
+    var recognitionMode by remember { mutableStateOf(appPreferences.getRecognitionMode()) }
     var hasRequestedMicOnce by rememberSaveable { mutableStateOf(false) }
     var isMicPermanentlyDenied by rememberSaveable { mutableStateOf(false) }
     var setupErrorMessage by remember { mutableStateOf<String?>(null) }
@@ -229,6 +234,16 @@ fun ManglishVoiceApp(
                 MainTab.SETTINGS -> SettingsScreen(
                     setupStatus = setupStatus,
                     appVersion = appVersion,
+                    autoCorrectionEnabled = autoCorrectionEnabled,
+                    recognitionMode = recognitionMode,
+                    onAutoCorrectionChanged = { enabled ->
+                        autoCorrectionEnabled = enabled
+                        appPreferences.setAutoCorrectionEnabled(enabled)
+                    },
+                    onRecognitionModeChanged = { mode ->
+                        recognitionMode = mode
+                        appPreferences.setRecognitionMode(mode)
+                    },
                     onOpenSetupStep = { step ->
                         setupErrorMessage = null
                         inGuidedSetup = false

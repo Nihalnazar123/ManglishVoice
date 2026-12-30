@@ -17,15 +17,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -36,21 +43,27 @@ import androidx.compose.ui.unit.dp
 import com.manglishvoice.AppConfig
 import com.manglishvoice.R
 import com.manglishvoice.domain.model.SetupStatus
+import com.manglishvoice.speech.RecognitionMode
 import com.manglishvoice.ui.navigation.SetupStep
 import com.manglishvoice.ui.theme.ManglishVoiceTheme
 
 /**
- * Settings screen skeleton for Phase 2.
- * Setup items link directly to live onboarding screens; future preferences are clearly marked
- * with their target phase and disabled until DataStore/Room/speech engines are implemented.
+ * Settings screen for Manglish Voice.
+ * Setup items link directly to live onboarding screens; completed speech preferences are wired
+ * live via [com.manglishvoice.data.preferences.AppPreferences].
  */
 @Composable
 fun SettingsScreen(
     setupStatus: SetupStatus,
     appVersion: String,
+    autoCorrectionEnabled: Boolean,
+    recognitionMode: RecognitionMode,
+    onAutoCorrectionChanged: (Boolean) -> Unit,
+    onRecognitionModeChanged: (RecognitionMode) -> Unit,
     onOpenSetupStep: (SetupStep) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var showModeDialog by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -111,18 +124,37 @@ fun SettingsScreen(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                PlannedSwitchRow(
+                LiveSwitchRow(
                     title = stringResource(R.string.settings_correction_title),
                     description = stringResource(R.string.settings_correction_desc),
-                    phaseBadge = stringResource(R.string.settings_badge_phase, 8)
+                    checked = autoCorrectionEnabled,
+                    onCheckedChange = onAutoCorrectionChanged
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                PlannedInfoRow(
+                LiveModeRow(
                     title = stringResource(R.string.settings_mode_title),
-                    description = stringResource(R.string.settings_mode_desc),
-                    phaseBadge = stringResource(R.string.settings_badge_phase, 9)
+                    description = stringResource(
+                        when (recognitionMode) {
+                            RecognitionMode.AUTO -> R.string.settings_mode_auto_desc
+                            RecognitionMode.ONLINE -> R.string.settings_mode_online_desc
+                            RecognitionMode.OFFLINE -> R.string.settings_mode_offline_desc
+                        }
+                    ),
+                    selectedLabel = stringResource(recognitionMode.labelRes()),
+                    onClick = { showModeDialog = true }
                 )
             }
+        }
+
+        if (showModeDialog) {
+            RecognitionModeDialog(
+                selectedMode = recognitionMode,
+                onSelect = { mode ->
+                    onRecognitionModeChanged(mode)
+                    showModeDialog = false
+                },
+                onDismiss = { showModeDialog = false }
+            )
         }
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -255,6 +287,141 @@ private fun SetupActionRow(
 }
 
 @Composable
+private fun LiveSwitchRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
+    }
+}
+
+@Composable
+private fun LiveModeRow(
+    title: String,
+    description: String,
+    selectedLabel: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                PhaseTag(selectedLabel)
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = title,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun RecognitionModeDialog(
+    selectedMode: RecognitionMode,
+    onSelect: (RecognitionMode) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_mode_title)) },
+        text = {
+            Column {
+                RecognitionMode.entries.forEach { mode ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(mode) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = mode == selectedMode,
+                            onClick = { onSelect(mode) }
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                text = stringResource(mode.labelRes()),
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Text(
+                                text = stringResource(
+                                    when (mode) {
+                                        RecognitionMode.AUTO -> R.string.settings_mode_auto_desc
+                                        RecognitionMode.ONLINE -> R.string.settings_mode_online_desc
+                                        RecognitionMode.OFFLINE -> R.string.settings_mode_offline_desc
+                                    }
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.settings_dialog_close))
+            }
+        }
+    )
+}
+
+private fun RecognitionMode.labelRes(): Int = when (this) {
+    RecognitionMode.AUTO -> R.string.settings_mode_auto
+    RecognitionMode.ONLINE -> R.string.settings_mode_online
+    RecognitionMode.OFFLINE -> R.string.settings_mode_offline
+}
+
+@Composable
 private fun PlannedSwitchRow(
     title: String,
     description: String,
@@ -370,6 +537,10 @@ private fun SettingsScreenPreview() {
         SettingsScreen(
             setupStatus = SetupStatus(isMicPermissionGranted = true),
             appVersion = "0.1.0",
+            autoCorrectionEnabled = true,
+            recognitionMode = RecognitionMode.AUTO,
+            onAutoCorrectionChanged = {},
+            onRecognitionModeChanged = {},
             onOpenSetupStep = {}
         )
     }
