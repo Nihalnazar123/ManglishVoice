@@ -21,6 +21,7 @@ During Phase 5 testing on the connected **Samsung Galaxy M35 5G (`RZCX91CVFZR`)*
 | **Vosk** | Apache 2.0 | Limited / small community packs | ~50–150 MB | Medium (downloadable) | Needs real-world WER benchmark before committing. |
 | **Whisper (`whisper.cpp` quantized)** | MIT | Good in `small` / `medium`; weaker in `tiny`/`base` | ~180 MB – 1.5 GB | High (must be optional download) | Best open offline candidate if optional model download & RAM budget are approved. |
 | **IndicConformer / AI4Bharat IndicWhisper** | Check per checkpoint | Strong Malayalam ASR | ~250 MB – 1 GB+ | High / server-better | Strong candidate for optional backend GPU hosting or future on-device ONNX conversion. |
+| **TinyASR (`dkaraush/tinyasr` + `TelegramMessenger/TinyASR`)** | **Apache 2.0** (verified) | Malayalam (`ml`) in `ta-te-kn-ml.tzf.gz` | ~37 MiB + ~1.9 MiB VAD | Low (optional download) | **Selected for v3 offline evaluation.** See [TINYASR_EVALUATION.md](TINYASR_EVALUATION.md). |
 
 ## 3. Product & Privacy Enforcement
 
