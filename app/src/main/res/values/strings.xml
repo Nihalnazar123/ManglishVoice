@@ -111,6 +111,12 @@
     <string name="settings_mode_auto_desc">Uses offline speech if available, otherwise online recognition.</string>
     <string name="settings_mode_online_desc">Always uses online speech recognition (requires internet).</string>
     <string name="settings_mode_offline_desc">Offline only — never falls back silently to online recognition.</string>
+    <string name="settings_offline_model_title">Offline Malayalam model (TinyASR)</string>
+    <string name="settings_offline_model_not_installed">Not installed · ~39 MB download (Apache-2.0)</string>
+    <string name="settings_offline_model_installed">Ready on device · %1$d MB (Apache-2.0)</string>
+    <string name="settings_offline_model_download">Download</string>
+    <string name="settings_offline_model_delete">Delete</string>
+    <string name="settings_offline_model_retry">Retry</string>
     <string name="settings_dialog_close">Close</string>
     <string name="settings_history_toggle_title">Save conversion history</string>
     <string name="settings_history_toggle_desc">Store converted text locally on this device (no raw audio).</string>

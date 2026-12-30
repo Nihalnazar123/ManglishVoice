@@ -22,6 +22,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.manglishvoice.AppConfig
 import com.manglishvoice.R
 import com.manglishvoice.domain.model.SetupStatus
+import com.manglishvoice.speech.OfflineModelState
 import com.manglishvoice.speech.RecognitionMode
 import com.manglishvoice.ui.navigation.SetupStep
 import com.manglishvoice.ui.theme.ManglishVoiceTheme
@@ -59,10 +61,13 @@ fun SettingsScreen(
     suggestionsEnabled: Boolean,
     autoCorrectionEnabled: Boolean,
     recognitionMode: RecognitionMode,
+    offlineModelState: OfflineModelState,
     historyEnabled: Boolean,
     onSuggestionsEnabledChanged: (Boolean) -> Unit,
     onAutoCorrectionChanged: (Boolean) -> Unit,
     onRecognitionModeChanged: (RecognitionMode) -> Unit,
+    onDownloadOfflineModel: () -> Unit,
+    onDeleteOfflineModel: () -> Unit,
     onHistoryEnabledChanged: (Boolean) -> Unit,
     onClearHistory: () -> Unit,
     onOpenSetupStep: (SetupStep) -> Unit,
@@ -155,6 +160,12 @@ fun SettingsScreen(
                     ),
                     selectedLabel = stringResource(recognitionMode.labelRes()),
                     onClick = { showModeDialog = true }
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                OfflineModelRow(
+                    state = offlineModelState,
+                    onDownload = onDownloadOfflineModel,
+                    onDelete = onDeleteOfflineModel
                 )
             }
         }
@@ -516,6 +527,79 @@ private fun AboutRow(label: String, value: String) {
     }
 }
 
+@Composable
+private fun OfflineModelRow(
+    state: OfflineModelState,
+    onDownload: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_offline_model_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                val description = when (state) {
+                    OfflineModelState.NotInstalled ->
+                        stringResource(R.string.settings_offline_model_not_installed)
+                    is OfflineModelState.Downloading ->
+                        "${state.label} (${(state.progress * 100).toInt()}%)"
+                    is OfflineModelState.Installed ->
+                        stringResource(R.string.settings_offline_model_installed, state.sizeMb)
+                    is OfflineModelState.Error -> state.message
+                }
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (state is OfflineModelState.Error) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
+            when (state) {
+                OfflineModelState.NotInstalled -> {
+                    TextButton(onClick = onDownload) {
+                        Text(stringResource(R.string.settings_offline_model_download))
+                    }
+                }
+                is OfflineModelState.Installed -> {
+                    TextButton(onClick = onDelete) {
+                        Text(
+                            text = stringResource(R.string.settings_offline_model_delete),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+                is OfflineModelState.Error -> {
+                    TextButton(onClick = onDownload) {
+                        Text(stringResource(R.string.settings_offline_model_retry))
+                    }
+                }
+                is OfflineModelState.Downloading -> Unit
+            }
+        }
+        if (state is OfflineModelState.Downloading) {
+            Spacer(modifier = Modifier.height(8.dp))
+            LinearProgressIndicator(
+                progress = { state.progress.coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun SettingsScreenPreview() {
@@ -526,10 +610,13 @@ private fun SettingsScreenPreview() {
             suggestionsEnabled = true,
             autoCorrectionEnabled = true,
             recognitionMode = RecognitionMode.AUTO,
+            offlineModelState = OfflineModelState.NotInstalled,
             historyEnabled = true,
             onSuggestionsEnabledChanged = {},
             onAutoCorrectionChanged = {},
             onRecognitionModeChanged = {},
+            onDownloadOfflineModel = {},
+            onDeleteOfflineModel = {},
             onHistoryEnabledChanged = {},
             onClearHistory = {},
             onOpenSetupStep = {}

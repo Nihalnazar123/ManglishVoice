@@ -38,7 +38,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.manglishvoice.R
 import com.manglishvoice.data.preferences.AppPreferences
 import com.manglishvoice.history.SqliteHistoryRepository
+import com.manglishvoice.speech.OfflineModelState
 import com.manglishvoice.speech.RecognitionMode
+import com.manglishvoice.speech.TinyAsrModelManager
+import java.util.concurrent.Executors
 import com.manglishvoice.ui.history.HistoryScreen
 import com.manglishvoice.ui.home.HomeScreen
 import com.manglishvoice.ui.navigation.AppScreen
@@ -59,6 +62,11 @@ fun ManglishVoiceApp(
     val activity = remember(context) { context.findActivity() }
     val appPreferences = remember(context) { AppPreferences(context) }
     val historyRepository = remember(context) { SqliteHistoryRepository(context) }
+    val modelManager = remember(context) { TinyAsrModelManager(context) }
+    val modelExecutor = remember { Executors.newSingleThreadExecutor() }
+    DisposableEffect(Unit) {
+        onDispose { modelExecutor.shutdown() }
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     val view = LocalView.current
 
@@ -69,6 +77,7 @@ fun ManglishVoiceApp(
     var suggestionsEnabled by remember { mutableStateOf(appPreferences.isSuggestionsEnabled()) }
     var autoCorrectionEnabled by remember { mutableStateOf(appPreferences.isAutoCorrectionEnabled()) }
     var recognitionMode by remember { mutableStateOf(appPreferences.getRecognitionMode()) }
+    var offlineModelState by remember { mutableStateOf(modelManager.currentState()) }
     var historyEnabled by remember { mutableStateOf(appPreferences.isHistoryEnabled()) }
     var historyItems by remember { mutableStateOf(historyRepository.getAll()) }
     var hasRequestedMicOnce by rememberSaveable { mutableStateOf(false) }
@@ -260,6 +269,7 @@ fun ManglishVoiceApp(
                     suggestionsEnabled = suggestionsEnabled,
                     autoCorrectionEnabled = autoCorrectionEnabled,
                     recognitionMode = recognitionMode,
+                    offlineModelState = offlineModelState,
                     historyEnabled = historyEnabled,
                     onSuggestionsEnabledChanged = { enabled ->
                         suggestionsEnabled = enabled
@@ -272,6 +282,35 @@ fun ManglishVoiceApp(
                     onRecognitionModeChanged = { mode ->
                         recognitionMode = mode
                         appPreferences.setRecognitionMode(mode)
+                    },
+                    onDownloadOfflineModel = {
+                        if (offlineModelState !is OfflineModelState.Downloading) {
+                            offlineModelState = OfflineModelState.Downloading(0f, "Starting download…")
+                            val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+                            modelExecutor.execute {
+                                val result = modelManager.downloadAndInstall(
+                                    onProgress = { progress, label ->
+                                        mainHandler.post {
+                                            offlineModelState = OfflineModelState.Downloading(progress, label)
+                                        }
+                                    }
+                                )
+                                mainHandler.post {
+                                    offlineModelState = result.fold(
+                                        onSuccess = { modelManager.currentState() },
+                                        onFailure = { err ->
+                                            OfflineModelState.Error(
+                                                err.message ?: "Download failed — check connection"
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    onDeleteOfflineModel = {
+                        modelManager.deleteModel()
+                        offlineModelState = modelManager.currentState()
                     },
                     onHistoryEnabledChanged = { enabled ->
                         historyEnabled = enabled
