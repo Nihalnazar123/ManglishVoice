@@ -9,8 +9,8 @@ Development proceeds strictly one phase at a time. Each phase is built on a dedi
 | **2** | Main UI & onboarding | Home, enable keyboard, select keyboard, mic permission flow, settings, history placeholder | **Done** (`phase-2`, PR #1 merged) |
 | **3** | Native Android keyboard | `InputMethodService`, manifest, `manglish_method.xml`, QWERTY layout, mic placeholder, backspace/space/enter | **Done** (PR #2 merged `623c137`; device launch pending) |
 | **4** | Safe text insertion & lifecycle | Editor session tracking, stale-result guard, null `InputConnection`, editor actions, sensitive-field blocking, Unicode backspace | **Done** (`phase-4-safe-insertion` `879db0d`; 28/28 tests + API 36 nav inset verified) |
-| **5** | Malayalam speech recognition | `SpeechEngine` interface, `AndroidSpeechEngine` (`ml-IN`), start/stop/cancel/release, error handling | **Done** (`phase-5-speech-recognition`; APK built & 34/34 tests pass; physical-device `ml-IN` test pending) |
-| **6** | Malayalam-to-Manglish transliteration | Rule-based transliterator (vowels, consonants, signs, chillus, conjuncts, punctuation, mixed English) + unit tests | Pending |
+| **5** | Malayalam speech recognition | `SpeechEngine` interface, `AndroidSpeechEngine` (`ml-IN`), start/stop/cancel/release, error handling | **Done** (PR #3 merged `c977e2a`; live SM_M356B verified incl. airplane-mode UI) |
+| **6** | Malayalam-to-Manglish transliteration | Rule-based transliterator (vowels, consonants, signs, chillus, conjuncts, punctuation, mixed English) + unit tests | **Done** (`phase-6-transliteration`; APK built & 44/44 tests pass) |
 | **7** | End-to-end voice-to-Manglish | Mic → Recognition → Stop → Transliteration → Direct insertion (no confirmation, no duplicates) | Pending |
 | **8** | Automatic Manglish correction | `ManglishCorrector` interface, opt-in/out setting, conservative rules, fallback to raw transliteration | Pending |
 | **9** | Online backend & API integration | FastAPI `POST /v1/manglish/convert`, validation, timeouts, HTTPS, tests, no secrets in APK | Pending |

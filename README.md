@@ -7,8 +7,8 @@
 
 ## Current Status
 
-- **Phase:** 5 — Malayalam speech recognition (**Completed on branch `phase-5-speech-recognition`**, ready for review/merge before Phase 6)
-- **Implementation:** Debug APK builds (`app/build/outputs/apk/debug/app-debug.apk`, 9.5 MB) and 34/34 unit tests pass; Phases 2–4 verified on Android 16 emulator; physical-device `ml-IN` voice verification pending.
+- **Phase:** 6 — Malayalam-to-Manglish transliteration (**Completed on branch `phase-6-transliteration`**, ready for review/merge before Phase 7)
+- **Implementation:** Debug APK builds (`app/build/outputs/apk/debug/app-debug.apk`, 9.5 MB) and 44/44 unit tests pass; Phases 2–5 verified on emulator and physical device (`SM_M356B`).
 - See [PROJECT_STATUS.md](PROJECT_STATUS.md) for live progress tracking.
 
 ## Planned Architecture
