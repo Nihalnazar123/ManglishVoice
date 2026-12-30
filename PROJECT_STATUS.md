@@ -23,6 +23,11 @@
   - Single horizontally scrollable suggestion strip beside persistent **Speak** button + explicit **Cancel** & **Stop** during voice mode.
   - Live **Bilingual suggestions** ON/OFF toggle in Settings (`AppPreferences`, `SettingsScreen`), version bumped to `0.2.0` (`versionCode 2`).
   - Full QA report in `docs/V2_SMART_KEYBOARD_QA_REPORT.md` (`71/71` unit tests pass, `lintVitalRelease` clean, `app-release-unsigned.apk` `6.4M`, `v0.2.0` Settings verified on `SM_M356B`).
+- **v3 Phases 1–4 (TinyASR offline Malayalam, branch `v3-tinyasr-offline`):**
+  - Verified Apache-2.0 licenses on `dkaraush/tinyasr` (`c2e03f2`) and `TelegramMessenger/TinyASR` (`ta-te-kn-ml.tzf.gz` + `silero_vad.onnx.gz`).
+  - Cross-compiled `libtinyasr.a` + 16 KB page-aligned `libtinyasr_jni.so` (`arm64-v8a` `1.9 MB`, `x86_64` `2.3 MB`).
+  - Implemented `TinyAsrSpeechEngine`, `TinyAsrModelManager` (HTTPS-only + pinned SHA-256 verification + atomic extract), Settings UI download/delete controls, and `SpeechModeRouter` wiring (no silent online fallback in `OFFLINE` mode).
+  - Verified end-to-end on `SM_M356B` (Android 16 / API 36): `83/83` unit tests pass, airplane-mode offline voice-to-Manglish working cleanly (+44 MB PSS, zero crashes), and live spoken Malayalam confirmed accurate by owner (`docs/V3_TINYASR_OFFLINE_QA_REPORT.md`).
 
 ## Pending Features
 
