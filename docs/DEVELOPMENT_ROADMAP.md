@@ -12,8 +12,8 @@ Development proceeds strictly one phase at a time. Each phase is built on a dedi
 | **5** | Malayalam speech recognition | `SpeechEngine` interface, `AndroidSpeechEngine` (`ml-IN`), start/stop/cancel/release, error handling | **Done** (PR #3 merged `c977e2a`; live SM_M356B verified incl. airplane-mode UI) |
 | **6** | Malayalam-to-Manglish transliteration | Rule-based transliterator (vowels, consonants, signs, chillus, conjuncts, punctuation, mixed English) + unit tests | **Done** (`phase-6-transliteration` `3b41cbb`; 44/44 tests + SM_M356B regression pass) |
 | **7** | End-to-end voice-to-Manglish | Mic → Recognition → Stop → Transliteration → Direct insertion (no confirmation, no duplicates) | **Done** (`phase-7-end-to-end` `9071328`; 48/48 tests + live SM_M356B voice verified) |
-| **8** | Automatic Manglish correction | `ManglishCorrector` interface, opt-in/out setting, conservative rules, fallback to raw transliteration | **Done** (`phase-8-correction`; 55/55 tests + SM_M356B regression pass) |
-| **9** | Online backend & API integration | FastAPI `POST /v1/manglish/convert`, validation, timeouts, HTTPS, tests, no secrets in APK | Pending |
+| **8** | Automatic Manglish correction | `ManglishCorrector` interface, opt-in/out setting, conservative rules, fallback to raw transliteration | **Done** (`phase-8-correction` `7764089`; 55/55 tests + 70-entry corpus) |
+| **9** | Online backend & API integration | FastAPI `POST /v1/manglish/convert`, validation, timeouts, HTTPS, tests, no secrets in APK | **Done** (`phase-9-backend-api`; 57/57 Android + 9/9 FastAPI pytest pass) |
 | **10** | Offline Malayalam speech recognition | Model evaluation (Vosk/Whisper etc.), license/size/perf check, offline impl if feasible, airplane-mode testing | Pending |
 | **11** | History, editing, copy & share | Room DB, history list, edit, copy, share, clear history, disable toggle (no raw audio) | Pending |
 | **12** | Settings & privacy controls | Correction toggle, mode selector (honest offline behavior), history controls, model status, privacy info | Pending |
