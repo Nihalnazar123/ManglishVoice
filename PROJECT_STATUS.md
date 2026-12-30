@@ -1,7 +1,7 @@
 # Project Status — Manglish Voice
 
 **Last updated:** 2026-12-30  
-**Current phase:** Phase 7 — End-to-end voice-to-Manglish flow (**Completed on branch `phase-7-end-to-end`**, ready for live spoken device test before Phase 8)
+**Current phase:** Phase 8 — Automatic Manglish correction (**Completed on branch `phase-8-correction`**, ready for review/merge before Phase 9)
 
 ## Completed Features
 
@@ -12,38 +12,39 @@
 - **Phase 4:** Editor session tracking (`EditorSessionManager`), sensitive/action classifier (`EditorClassifier`), grapheme-safe deletion (`UnicodeTextHelper`), balanced batch-edit gateway (`TextInsertionGateway`), API 36 gesture-bar bottom inset fix verified on `Manglish_API36` emulator (`phase-4-safe-insertion`, commit `879db0d`).
 - **Phase 5:** Provider-neutral `SpeechEngine`, `SpeechSessionGuard`, `SpeechErrorMapper`, `AndroidSpeechEngine` (`ml-IN`), `<queries>` entry, Speak/Stop/Processing UI, unit tests + verified live on Samsung Galaxy M35 5G (`SM_M356B`, Android 16) including airplane-mode offline error UI (merged via PR #3 `c977e2a`).
 - **Phase 6:** Pure Kotlin `Transliterator`, `MalayalamCharacterTable`, `MalayalamTransliterator` (vowels, consonants, matras, chillus, 24 conjuncts, word-final virama, intervocalic `ട` → `d`), 10 unit tests + live SM_M356B regression pass (`phase-6-transliteration`, commit `3b41cbb`).
-- **Phase 7:**
-  - `ManglishPipeline.kt`: pure Kotlin pipeline converting Malayalam transcripts into `PipelineResult(malayalamText, manglishText)` plus `formatForInsertion()` smart leading-space helper (zero English translation, zero text logging).
-  - `ManglishInputMethod`: wired `SpeechEngineState.FinalResult` → `ManglishPipeline.process()` → `commitVoiceText()` (`TextInsertionGateway`) directly into the active text field with zero clipboard or confirmation screen.
-  - Updated Home status badge/copy and added `kb_speech_inserted_notice` / `kb_speech_err_insert` strings.
-  - Added 4 JVM unit tests in `ManglishPipelineTest.kt`.
+- **Phase 7:** `ManglishPipeline` wired `SpeechEngineState.FinalResult` → `MalayalamTransliterator` → `TextInsertionGateway.commitText()` with smart leading-space formatting; 48/48 tests + live spoken Malayalam → Manglish test verified accurate on `SM_M356B` (`phase-7-end-to-end`, commit `9071328`).
+- **Phase 8:**
+  - `ManglishCorrector.kt`: provider-neutral interface + `CorrectionResult(rawText, finalText, wasCorrected, usedFallback)`.
+  - `ConservativeManglishCorrector.kt`: pure Kotlin, offline, deterministic conservative corrector (repeated-space & punctuation cleanup + high-confidence loanword/pronoun spelling normalizations such as `oopheesil` → `office-il`, `njaan` → `njan`, `meettingil` → `meeting-il`). Preserves ambiguous words/names (e.g., `Basil`), numbers, mixed English, and emoji; validates output length ratio before accepting.
+  - `ManglishPipeline.kt`: integrated optional opt-in correction (`isCorrectionEnabledProvider = { false }` by default until DataStore toggle in Phase 12), catching exceptions and blank outputs with fail-open fallback to raw transliteration (`usedCorrectionFallback = true`).
+  - Added 7 JVM unit tests (`ConservativeManglishCorrectorTest`: 5, `ManglishPipelineTest`: +2).
 
 ## Pending Features
 
-- Phases 8–15 (starting with **Phase 8 — Automatic Manglish correction**: optional, conservative `ManglishCorrector` interface, opt-in/out preference, fail-open fallback to raw transliteration).
-- Live human-spoken Malayalam → Manglish end-to-end test & initial WER check on the unlocked Samsung Galaxy M35 5G.
+- Phases 9–15 (starting with **Phase 9 — Online backend & API integration**: optional FastAPI backend `POST /v1/manglish/convert`, validation, timeouts, TLS, tests, zero secrets in APK).
 
-## Files Created (Phase 7)
+## Files Created (Phase 8)
+
+- `app/src/main/java/com/manglishvoice/transliteration/ManglishCorrector.kt`
+- `app/src/main/java/com/manglishvoice/transliteration/ConservativeManglishCorrector.kt`
+- `app/src/test/java/com/manglishvoice/transliteration/ConservativeManglishCorrectorTest.kt`
+
+## Files Modified (Phase 8)
 
 - `app/src/main/java/com/manglishvoice/transliteration/ManglishPipeline.kt`
 - `app/src/test/java/com/manglishvoice/transliteration/ManglishPipelineTest.kt`
-
-## Files Modified (Phase 7)
-
-- `app/src/main/java/com/manglishvoice/keyboard/ManglishInputMethod.kt`
-- `app/src/main/res/values/strings.xml`
 - `PROJECT_STATUS.md`
 - `docs/DEVELOPMENT_ROADMAP.md`
 - `README.md`
 
 ## Build Status
 
-- **PASS:** `./gradlew assembleDebug testDebugUnitTest --offline` succeeded in 2s (41 actionable tasks: 14 executed, 27 up-to-date).
+- **PASS:** `./gradlew assembleDebug testDebugUnitTest --offline` succeeded in 1s (41 actionable tasks: 8 executed, 33 up-to-date).
   - Output APK: `app/build/outputs/apk/debug/app-debug.apk` (9.5 MB)
 
 ## Test Status
 
-- **PASS (JVM unit tests):** `testDebugUnitTest` — **48 tests, 0 failures, 0 errors, 0 skipped**:
+- **PASS (JVM unit tests):** `testDebugUnitTest` — **55 tests, 0 failures, 0 errors, 0 skipped**:
   - `AppConfigTest` (2 tests)
   - `SetupStatusTest` (3 tests)
   - `AppDestinationTest` (1 test)
@@ -55,8 +56,11 @@
   - `TextInsertionGatewayTest` (5 tests)
   - `SpeechSessionGuardTest` (4 tests)
   - `SpeechErrorMapperTest` (2 tests)
+  - `ConservativeManglishCorrectorTest` (5 tests)
   - `MalayalamTransliteratorTest` (10 tests)
-  - `ManglishPipelineTest` (4 tests)
+  - `ManglishPipelineTest` (6 tests)
+- **PASS (Physical device — Samsung Galaxy M35 5G `SM_M356B`, Android 16 / API 36, Phase 8 regression verified):**
+  - Debug APK installed (`Success`), `MainActivity` launched (PID `3840`), `ManglishInputMethod` bound (`mActive=true`, `mIsInputViewShown=true`), Speak/Stop + `NO_SPEECH_DETECTED` mic release verified with zero `AndroidRuntime:E` crashes.
 - **PASS (Android 16 / API 36 emulator `Manglish_API36`, Phases 2–4 verified):**
   - App launch, `Home` / `History` / `Settings` / `Microphone permission` screens, live checklist sync, IME registration/binding, alpha typing (`hi` → backspace `h`), `Shift` + `a` + `?123` + `1` (`A1`), Speak-without-permission launch to mic onboarding, and edge-to-edge gesture-bar clearance verified with zero `AndroidRuntime:E` crashes.
 - **PASS (Physical device — Samsung Galaxy M35 5G `SM_M356B`, Android 16 / API 36, Phase 7 live end-to-end verified):**
@@ -82,9 +86,9 @@
 
 - **Repository:** `https://github.com/Nihalnazar123/ManglishVoice` (SSH remote `origin`, default branch `main`).
 - **Merged on `origin/main`:** `phase-0`, `phase-1`, `phase-2` (PR #1), `phase-3-keyboard` (PR #2 `623c137`), `phase-5-speech-recognition` (PR #3 `c977e2a`, includes Phase 4 `879db0d` & Phase 5 `d303f21`).
-- **Active branch chain:** `phase-6-transliteration` (`3b41cbb`, pushed) → `phase-7-end-to-end` (uncommitted).
+- **Active branch chain:** `phase-7-end-to-end` (`9071328`, pushed) → `phase-8-correction` (uncommitted).
 
 ## Next Phase
 
-- **Phase 8 — Automatic Manglish correction** (pending user approval):
-  - `ManglishCorrector` interface, conservative rules, optional toggle, fail-open fallback to raw transliteration.
+- **Phase 9 — Online backend & API integration** (pending user approval):
+  - Optional FastAPI backend (`backend/`) with `POST /v1/manglish/convert`, request validation, timeouts, TLS, automated pytest suite, and zero secrets in the Android APK.
