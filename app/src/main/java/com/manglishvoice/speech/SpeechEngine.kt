@@ -16,6 +16,13 @@ fun interface SpeechEngineListener {
 interface SpeechEngine {
     fun isAvailable(): Boolean
     fun isOnDeviceAvailable(): Boolean
+    fun checkOfflineSupport(
+        locale: String = DEFAULT_LOCALE,
+        onResult: (OfflineAvailability) -> Unit
+    ) {
+        onResult(OfflineAvailability.UnsupportedDevice)
+    }
+    fun requestOfflineModelDownload(locale: String = DEFAULT_LOCALE): Boolean = false
     fun start(editorSessionId: Long, locale: String = DEFAULT_LOCALE)
     fun stop()
     fun cancel()
