@@ -3,8 +3,10 @@
 
     <!-- Phase 2: Microphone permission requested from MainActivity during onboarding.
          Phase 3: InputMethodService registered below with BIND_INPUT_METHOD.
-         INTERNET will be added in Phase 9. -->
+         v3 Phase 3: INTERNET used strictly for user-initiated HTTPS download of TinyASR
+         offline Malayalam model packs. Raw audio is never uploaded by Manglish Voice. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Android 11+ package visibility for SpeechRecognizer.isRecognitionAvailable(). -->
     <queries>

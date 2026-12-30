@@ -23,6 +23,8 @@ import com.manglishvoice.speech.SpeechEngine
 import com.manglishvoice.speech.SpeechEngineState
 import com.manglishvoice.speech.SpeechError
 import com.manglishvoice.speech.SpeechModeRouter
+import com.manglishvoice.speech.TinyAsrModelManager
+import com.manglishvoice.speech.TinyAsrSpeechEngine
 import com.manglishvoice.suggestions.BilingualSuggestionEngine
 import com.manglishvoice.suggestions.SuggestionCandidate
 import com.manglishvoice.suggestions.WordContext
@@ -52,6 +54,8 @@ class ManglishInputMethod : InputMethodService() {
     )
 
     private var speechEngine: SpeechEngine? = null
+    private var tinyAsrSpeechEngine: TinyAsrSpeechEngine? = null
+    private var activeSpeechEngine: SpeechEngine? = null
     private var voiceState: VoiceButtonState = VoiceButtonState.IDLE
     private var keyboardView: ManglishKeyboardView? = null
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -64,6 +68,13 @@ class ManglishInputMethod : InputMethodService() {
         appPreferences = AppPreferences(this)
         historyRepository = SqliteHistoryRepository(this)
         speechEngine = AndroidSpeechEngine(this, ::onSpeechStateChanged)
+        val modelManager = TinyAsrModelManager(this)
+        tinyAsrSpeechEngine = TinyAsrSpeechEngine(
+            context = this,
+            modelFile = modelManager.modelFile(),
+            vadFile = modelManager.vadFile(),
+            listener = ::onSpeechStateChanged
+        )
     }
 
     override fun onCreateInputView(): View {
@@ -142,6 +153,9 @@ class ManglishInputMethod : InputMethodService() {
         mainHandler.removeCallbacksAndMessages(null)
         speechEngine?.release()
         speechEngine = null
+        tinyAsrSpeechEngine?.release()
+        tinyAsrSpeechEngine = null
+        activeSpeechEngine = null
         voiceState = VoiceButtonState.IDLE
         sessionManager.invalidate()
         keyboardView?.release()
@@ -178,8 +192,10 @@ class ManglishInputMethod : InputMethodService() {
     }
 
     private fun cancelSpeechIfActive() {
-        if (voiceState != VoiceButtonState.IDLE) {
+        if (voiceState != VoiceButtonState.IDLE || activeSpeechEngine != null) {
             speechEngine?.cancel()
+            tinyAsrSpeechEngine?.cancel()
+            activeSpeechEngine = null
             voiceState = VoiceButtonState.IDLE
             keyboardView?.setVoiceButtonState(VoiceButtonState.IDLE)
         }
@@ -387,7 +403,7 @@ class ManglishInputMethod : InputMethodService() {
         }
 
         if (voiceState == VoiceButtonState.LISTENING) {
-            speechEngine?.stop()
+            (activeSpeechEngine ?: speechEngine)?.stop()
             return
         }
         if (voiceState == VoiceButtonState.PROCESSING) {
@@ -410,16 +426,43 @@ class ManglishInputMethod : InputMethodService() {
         }
 
         val mode = appPreferences?.getRecognitionMode() ?: RecognitionMode.AUTO
-        val engine = speechEngine ?: return
-        val onlineAvailable = engine.isAvailable()
+        val onlineEngine = speechEngine ?: return
+        val offlineEngine = tinyAsrSpeechEngine
+        val onlineAvailable = onlineEngine.isAvailable()
+
+        if (offlineEngine != null && offlineEngine.isOnDeviceAvailable()) {
+            val decision = speechModeRouter.resolve(
+                mode = mode,
+                isOnlineAvailable = onlineAvailable,
+                offlineAvailability = OfflineAvailability.Available("tinyasr-ml")
+            )
+            when (decision) {
+                is RouteDecision.UseOffline -> {
+                    activeSpeechEngine = offlineEngine
+                    offlineEngine.start(session.sessionId, SpeechEngine.DEFAULT_LOCALE)
+                    return
+                }
+                RouteDecision.UseOnline -> {
+                    activeSpeechEngine = onlineEngine
+                    onlineEngine.start(session.sessionId, SpeechEngine.DEFAULT_LOCALE)
+                    return
+                }
+                is RouteDecision.Blocked -> {
+                    showTemporaryStatus(getString(speechErrorMessageRes(decision.error)))
+                    return
+                }
+            }
+        }
+
         if (mode == RecognitionMode.OFFLINE) {
-            engine.checkOfflineSupport(SpeechEngine.DEFAULT_LOCALE) { offlineStatus ->
+            onlineEngine.checkOfflineSupport(SpeechEngine.DEFAULT_LOCALE) { offlineStatus ->
                 val decision = speechModeRouter.resolve(mode, onlineAvailable, offlineStatus)
                 when (decision) {
-                    is RouteDecision.UseOffline ->
-                        engine.start(session.sessionId, SpeechEngine.DEFAULT_LOCALE)
-                    is RouteDecision.Blocked ->
-                        showTemporaryStatus(getString(R.string.kb_speech_err_offline_unavailable))
+                    is RouteDecision.UseOffline -> {
+                        activeSpeechEngine = onlineEngine
+                        onlineEngine.start(session.sessionId, SpeechEngine.DEFAULT_LOCALE)
+                    }
+                    is RouteDecision.Blocked,
                     RouteDecision.UseOnline ->
                         showTemporaryStatus(getString(R.string.kb_speech_err_offline_unavailable))
                 }
@@ -430,12 +473,17 @@ class ManglishInputMethod : InputMethodService() {
         val route = speechModeRouter.resolve(
             mode = mode,
             isOnlineAvailable = onlineAvailable,
-            offlineAvailability = OfflineAvailability.LanguagePackMissing
+            offlineAvailability = OfflineAvailability.ModelNotInstalled
         )
         when (route) {
-            RouteDecision.UseOnline,
-            is RouteDecision.UseOffline ->
-                engine.start(session.sessionId, SpeechEngine.DEFAULT_LOCALE)
+            RouteDecision.UseOnline -> {
+                activeSpeechEngine = onlineEngine
+                onlineEngine.start(session.sessionId, SpeechEngine.DEFAULT_LOCALE)
+            }
+            is RouteDecision.UseOffline -> {
+                activeSpeechEngine = offlineEngine ?: onlineEngine
+                (offlineEngine ?: onlineEngine).start(session.sessionId, SpeechEngine.DEFAULT_LOCALE)
+            }
             is RouteDecision.Blocked ->
                 showTemporaryStatus(getString(speechErrorMessageRes(route.error)))
         }
