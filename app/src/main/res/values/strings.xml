@@ -11,7 +11,7 @@
 
     <!-- Home -->
     <string name="home_tagline">Spoken Malayalam to Manglish — transliteration, not translation.</string>
-    <string name="home_phase_badge">Phase 3 · Native Keyboard Ready</string>
+    <string name="home_phase_badge">Phase 5 · Speech Prototype Ready</string>
     <string name="home_setup_title">Keyboard setup</string>
     <string name="home_setup_progress">%1$d of %2$d steps complete</string>
     <string name="home_setup_continue">Continue setup</string>
@@ -22,7 +22,7 @@
     <string name="home_example_malayalam_2">നിങ്ങൾ എവിടെയാണ്?</string>
     <string name="home_example_manglish_2">Ningal evideyaanu?</string>
     <string name="home_status_note_title">Current build scope</string>
-    <string name="home_status_note_body">System QWERTY keyboard is registered in Phase 3. Safe text-insertion guards arrive in Phase 4, Malayalam speech recognition in Phase 5, and transliteration in Phase 6.</string>
+    <string name="home_status_note_body">Keyboard lifecycle guards and Malayalam (ml-IN) speech recognition prototype are ready in Phase 5. Transliteration arrives in Phase 6 and end-to-end insertion in Phase 7.</string>
 
     <!-- Setup checklist & shared labels -->
     <string name="status_done">Done</string>
@@ -108,12 +108,29 @@
     <string name="ime_subtype_malayalam_voice">Malayalam Voice (ml-IN)</string>
     <string name="kb_toolbar_title">Manglish Voice</string>
     <string name="kb_mic_label">Speak</string>
+    <string name="kb_stop_label">Stop</string>
+    <string name="kb_processing_label">Wait…</string>
+    <string name="kb_speech_listening">Listening (ml-IN)…</string>
+    <string name="kb_speech_processing">Processing speech…</string>
+    <string name="kb_speech_partial_notice">Hearing speech… tap Stop</string>
+    <string name="kb_speech_heard_phase_notice">Speech captured (Manglish arrives in Phase 6)</string>
+    <string name="kb_speech_err_permission">Microphone permission required</string>
+    <string name="kb_speech_err_unavailable">Speech recognizer unavailable on device</string>
+    <string name="kb_speech_err_busy">Microphone is busy — try again</string>
+    <string name="kb_speech_err_no_speech">No speech detected — try again</string>
+    <string name="kb_speech_err_network">Network unavailable for speech</string>
+    <string name="kb_speech_err_timeout">Speech timed out — try again</string>
+    <string name="kb_speech_err_language">Malayalam (ml-IN) not supported here</string>
+    <string name="kb_speech_err_generic">Speech recognition failed — try again</string>
     <string name="kb_mic_phase_notice">Voice input arrives in Phase 5</string>
     <string name="kb_mic_permission_notice">Opening app to allow microphone…</string>
+    <string name="kb_mic_disabled_sensitive">Voice input disabled in password fields</string>
     <string name="kb_key_space">Manglish Voice</string>
     <string name="kb_key_symbols">\?123</string>
     <string name="kb_key_alpha">ABC</string>
     <string name="kb_cd_mic">Microphone voice input</string>
+    <string name="kb_cd_stop">Stop listening</string>
+    <string name="kb_cd_processing">Processing speech</string>
     <string name="kb_cd_shift">Shift</string>
     <string name="kb_cd_backspace">Backspace</string>
     <string name="kb_cd_space">Space</string>

@@ -1,0 +1,182 @@
+package com.manglishvoice.speech
+
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+
+/**
+ * [SpeechEngine] adapter backed by Android's [SpeechRecognizer].
+ *
+ * Privacy and reliability guarantees:
+ * - Never logs recognized text or raw audio.
+ * - Guards every callback with [SpeechSessionGuard] to drop stale or duplicate results.
+ * - Releases the recognizer cleanly on [release].
+ * - Checks device/on-device availability honestly at runtime.
+ */
+class AndroidSpeechEngine(
+    context: Context,
+    private val listener: SpeechEngineListener
+) : SpeechEngine {
+
+    private val appContext = context.applicationContext
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val sessionGuard = SpeechSessionGuard()
+    private var recognizer: SpeechRecognizer? = null
+
+    override fun isAvailable(): Boolean {
+        return runCatching { SpeechRecognizer.isRecognitionAvailable(appContext) }
+            .getOrDefault(false)
+    }
+
+    override fun isOnDeviceAvailable(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext) }
+                .getOrDefault(false)
+        } else {
+            false
+        }
+    }
+
+    override fun start(editorSessionId: Long, locale: String) {
+        runOnMain {
+            if (!isAvailable()) {
+                listener.onStateChanged(
+                    SpeechEngineState.Error(editorSessionId, SpeechError.RecognizerUnavailable)
+                )
+                return@runOnMain
+            }
+
+            // Cancel any in-flight utterance before starting a fresh session.
+            cancelInternal()
+
+            val generation = sessionGuard.begin(editorSessionId)
+            val engine = ensureRecognizer(generation, editorSessionId) ?: run {
+                sessionGuard.cancel()
+                listener.onStateChanged(
+                    SpeechEngineState.Error(editorSessionId, SpeechError.RecognizerUnavailable)
+                )
+                return@runOnMain
+            }
+
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, locale)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
+            }
+
+            listener.onStateChanged(SpeechEngineState.Listening(editorSessionId))
+            runCatching {
+                engine.startListening(intent)
+            }.onFailure {
+                if (sessionGuard.acceptTerminal(generation)) {
+                    listener.onStateChanged(
+                        SpeechEngineState.Error(editorSessionId, SpeechError.RecognizerUnavailable)
+                    )
+                }
+            }
+        }
+    }
+
+    override fun stop() {
+        runOnMain {
+            val sessionId = sessionGuard.activeEditorSessionId() ?: return@runOnMain
+            listener.onStateChanged(SpeechEngineState.Processing(sessionId))
+            runCatching { recognizer?.stopListening() }
+        }
+    }
+
+    override fun cancel() {
+        runOnMain {
+            cancelInternal()
+            listener.onStateChanged(SpeechEngineState.Idle)
+        }
+    }
+
+    override fun release() {
+        runOnMain {
+            sessionGuard.cancel()
+            runCatching { recognizer?.cancel() }
+            runCatching { recognizer?.destroy() }
+            recognizer = null
+        }
+    }
+
+    private fun cancelInternal() {
+        sessionGuard.cancel()
+        runCatching { recognizer?.cancel() }
+    }
+
+    private fun ensureRecognizer(generation: Long, editorSessionId: Long): SpeechRecognizer? {
+        // Recreate cleanly per session to ensure listener always captures current generation.
+        runCatching { recognizer?.destroy() }
+        val instance = runCatching {
+            SpeechRecognizer.createSpeechRecognizer(appContext)
+        }.getOrNull() ?: return null
+
+        instance.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) = Unit
+            override fun onBeginningOfSpeech() = Unit
+            override fun onRmsChanged(rmsdB: Float) = Unit
+            override fun onBufferReceived(buffer: ByteArray?) = Unit
+
+            override fun onEndOfSpeech() {
+                if (sessionGuard.acceptPartial(generation)) {
+                    listener.onStateChanged(SpeechEngineState.Processing(editorSessionId))
+                }
+            }
+
+            override fun onError(error: Int) {
+                if (!sessionGuard.acceptTerminal(generation)) return
+                listener.onStateChanged(
+                    SpeechEngineState.Error(editorSessionId, SpeechErrorMapper.fromAndroidCode(error))
+                )
+            }
+
+            override fun onResults(results: Bundle?) {
+                if (!sessionGuard.acceptTerminal(generation)) return
+                val text = extractTopHypothesis(results)
+                if (text.isBlank()) {
+                    listener.onStateChanged(
+                        SpeechEngineState.Error(editorSessionId, SpeechError.NoSpeech)
+                    )
+                } else {
+                    listener.onStateChanged(SpeechEngineState.FinalResult(editorSessionId, text))
+                }
+            }
+
+            override fun onPartialResults(partialResults: Bundle?) {
+                if (!sessionGuard.acceptPartial(generation)) return
+                val text = extractTopHypothesis(partialResults)
+                if (text.isNotBlank()) {
+                    listener.onStateChanged(SpeechEngineState.PartialResult(editorSessionId, text))
+                }
+            }
+
+            override fun onEvent(eventType: Int, params: Bundle?) = Unit
+        })
+
+        recognizer = instance
+        return instance
+    }
+
+    private fun extractTopHypothesis(bundle: Bundle?): String {
+        val matches = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+        return matches?.firstOrNull()?.trim().orEmpty()
+    }
+
+    private fun runOnMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            block()
+        } else {
+            mainHandler.post(block)
+        }
+    }
+}

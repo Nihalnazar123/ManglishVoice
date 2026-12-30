@@ -13,19 +13,37 @@ import android.view.inputmethod.EditorInfo
 import androidx.core.content.ContextCompat
 import com.manglishvoice.MainActivity
 import com.manglishvoice.R
+import com.manglishvoice.speech.AndroidSpeechEngine
+import com.manglishvoice.speech.SpeechEngine
+import com.manglishvoice.speech.SpeechEngineState
+import com.manglishvoice.speech.SpeechError
 
 /**
- * Native Android system keyboard service for Manglish Voice (Phase 3).
+ * Native Android system keyboard service for Manglish Voice.
  *
- * Phase 4 adds full editor session tracking, stale-callback guards, sensitive-field blocking,
- * and grapheme-safe deletion. Speech recognition arrives in Phase 5.
+ * Phase 4 provides editor session tracking, stale-callback guards, batch-edit safety,
+ * sensitive-field voice blocking, editor-action handling, and grapheme-safe deletion.
+ * Phase 5 wires Malayalam (ml-IN) speech recognition via [SpeechEngine] with explicit
+ * Speak/Stop/Processing states (transliteration & insertion arrive in Phases 6–7).
  */
 class ManglishInputMethod : InputMethodService() {
 
+    private val sessionManager = EditorSessionManager()
+    private val insertionGateway = TextInsertionGateway(sessionManager) {
+        currentInputConnection?.let(::InputConnectionAdapter)
+    }
+
+    private var speechEngine: SpeechEngine? = null
+    private var voiceState: VoiceButtonState = VoiceButtonState.IDLE
     private var keyboardView: ManglishKeyboardView? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val resetStatusRunnable = Runnable {
         keyboardView?.resetStatusMessage()
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        speechEngine = AndroidSpeechEngine(this, ::onSpeechStateChanged)
     }
 
     override fun onCreateInputView(): View {
@@ -37,61 +55,232 @@ class ManglishInputMethod : InputMethodService() {
             onMicClick = ::handleMicClick
         )
         keyboardView = view
+        sessionManager.currentSession()?.let { applyVoicePolicy(it) }
         return view
+    }
+
+    override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        super.onStartInput(attribute, restarting)
+        cancelSpeechIfActive()
+        startEditorSession(attribute)
+        mainHandler.removeCallbacks(resetStatusRunnable)
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        cancelSpeechIfActive()
+        val session = startEditorSession(info)
         mainHandler.removeCallbacks(resetStatusRunnable)
         keyboardView?.resetStatusMessage()
+        applyVoicePolicy(session)
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
         mainHandler.removeCallbacks(resetStatusRunnable)
+        cancelSpeechIfActive()
+        sessionManager.invalidate()
         keyboardView?.release()
         super.onFinishInputView(finishingInput)
     }
 
+    override fun onFinishInput() {
+        mainHandler.removeCallbacks(resetStatusRunnable)
+        cancelSpeechIfActive()
+        sessionManager.invalidate()
+        super.onFinishInput()
+    }
+
+    override fun onWindowHidden() {
+        mainHandler.removeCallbacks(resetStatusRunnable)
+        cancelSpeechIfActive()
+        sessionManager.invalidate()
+        keyboardView?.release()
+        super.onWindowHidden()
+    }
+
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
+        speechEngine?.release()
+        speechEngine = null
+        voiceState = VoiceButtonState.IDLE
+        sessionManager.invalidate()
         keyboardView?.release()
         keyboardView = null
         super.onDestroy()
     }
 
+    /**
+     * Commits finalized voice-to-Manglish text only if [sessionId] matches the active editor.
+     */
+    fun commitVoiceText(sessionId: Long, text: String): InsertionResult {
+        return insertionGateway.commitText(sessionId, text)
+    }
+
+    private fun startEditorSession(info: EditorInfo?): EditorSession {
+        val inputType = info?.inputType ?: InputType.TYPE_NULL
+        val imeOptions = info?.imeOptions ?: 0
+        val actionId = info?.actionId ?: 0
+        val isSensitive = EditorClassifier.isSensitiveInput(inputType)
+        val isMultiLine = EditorClassifier.isMultiLine(inputType)
+        val action = EditorClassifier.resolveAction(inputType, imeOptions, actionId)
+        return sessionManager.startSession(
+            packageName = info?.packageName,
+            fieldId = info?.fieldId ?: 0,
+            isSensitive = isSensitive,
+            action = action,
+            isMultiLine = isMultiLine
+        )
+    }
+
+    private fun applyVoicePolicy(session: EditorSession) {
+        keyboardView?.setVoiceEnabled(!session.isSensitive)
+        keyboardView?.setVoiceButtonState(voiceState)
+    }
+
+    private fun cancelSpeechIfActive() {
+        if (voiceState != VoiceButtonState.IDLE) {
+            speechEngine?.cancel()
+            voiceState = VoiceButtonState.IDLE
+            keyboardView?.setVoiceButtonState(VoiceButtonState.IDLE)
+        }
+    }
+
+    private fun onSpeechStateChanged(state: SpeechEngineState) {
+        when (state) {
+            SpeechEngineState.Idle -> {
+                voiceState = VoiceButtonState.IDLE
+                keyboardView?.setVoiceButtonState(VoiceButtonState.IDLE)
+            }
+            is SpeechEngineState.Listening -> {
+                if (!sessionManager.isValid(state.sessionId)) {
+                    cancelSpeechIfActive()
+                    return
+                }
+                voiceState = VoiceButtonState.LISTENING
+                keyboardView?.setVoiceButtonState(VoiceButtonState.LISTENING)
+                mainHandler.removeCallbacks(resetStatusRunnable)
+                keyboardView?.showStatusMessage(getString(R.string.kb_speech_listening))
+            }
+            is SpeechEngineState.Processing -> {
+                if (!sessionManager.isValid(state.sessionId)) {
+                    cancelSpeechIfActive()
+                    return
+                }
+                voiceState = VoiceButtonState.PROCESSING
+                keyboardView?.setVoiceButtonState(VoiceButtonState.PROCESSING)
+                mainHandler.removeCallbacks(resetStatusRunnable)
+                keyboardView?.showStatusMessage(getString(R.string.kb_speech_processing))
+            }
+            is SpeechEngineState.PartialResult -> {
+                if (!sessionManager.isValid(state.sessionId)) {
+                    cancelSpeechIfActive()
+                    return
+                }
+                // Show brief live status without logging or inserting raw Malayalam yet.
+                keyboardView?.showStatusMessage(getString(R.string.kb_speech_partial_notice))
+            }
+            is SpeechEngineState.FinalResult -> {
+                voiceState = VoiceButtonState.IDLE
+                keyboardView?.setVoiceButtonState(VoiceButtonState.IDLE)
+                if (!sessionManager.isValid(state.sessionId)) {
+                    return
+                }
+                // Phase 6 adds Malayalam-to-Manglish transliteration; Phase 7 connects insertion.
+                showTemporaryStatus(getString(R.string.kb_speech_heard_phase_notice))
+            }
+            is SpeechEngineState.Error -> {
+                voiceState = VoiceButtonState.IDLE
+                keyboardView?.setVoiceButtonState(VoiceButtonState.IDLE)
+                if (!sessionManager.isValid(state.sessionId)) {
+                    return
+                }
+                showTemporaryStatus(getString(speechErrorMessageRes(state.error)))
+            }
+        }
+    }
+
+    private fun speechErrorMessageRes(error: SpeechError): Int = when (error) {
+        SpeechError.PermissionDenied -> R.string.kb_speech_err_permission
+        SpeechError.RecognizerUnavailable -> R.string.kb_speech_err_unavailable
+        SpeechError.AudioBusy -> R.string.kb_speech_err_busy
+        SpeechError.NoSpeech -> R.string.kb_speech_err_no_speech
+        SpeechError.NetworkError -> R.string.kb_speech_err_network
+        SpeechError.Timeout -> R.string.kb_speech_err_timeout
+        SpeechError.LanguageUnsupported -> R.string.kb_speech_err_language
+        SpeechError.AudioError,
+        SpeechError.ClientError,
+        SpeechError.ServerError,
+        is SpeechError.Unknown -> R.string.kb_speech_err_generic
+    }
+
     private fun handleKeyText(text: String) {
-        val ic = currentInputConnection ?: return
-        ic.commitText(text, 1)
+        val sessionId = sessionManager.currentSessionId() ?: return
+        insertionGateway.commitText(sessionId, text)
     }
 
     private fun handleBackspace() {
-        val ic = currentInputConnection ?: return
-        val selected = ic.getSelectedText(0)
-        if (!selected.isNullOrEmpty()) {
-            ic.commitText("", 1)
-            return
-        }
-        val deleted = ic.deleteSurroundingTextInCodePoints(1, 0)
-        if (!deleted) {
+        val sessionId = sessionManager.currentSessionId() ?: return
+        val result = insertionGateway.deleteBeforeCursor(sessionId)
+        if (result is InsertionResult.Failed && sessionManager.isValid(sessionId)) {
             sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
         }
     }
 
     private fun handleEnter() {
+        val session = sessionManager.currentSession() ?: return
+        if (!session.isActive) return
         val ic = currentInputConnection ?: return
-        val info = currentInputEditorInfo
-        val isMultiLine = info != null && (info.inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
-        if (isMultiLine) {
-            ic.commitText("\n", 1)
-            return
+
+        when (session.action) {
+            EditorAction.NEWLINE -> insertionGateway.commitText(session.sessionId, "\n")
+            EditorAction.GO -> performEditorActionOrFallback(ic, EditorInfo.IME_ACTION_GO)
+            EditorAction.SEARCH -> performEditorActionOrFallback(ic, EditorInfo.IME_ACTION_SEARCH)
+            EditorAction.SEND -> performEditorActionOrFallback(ic, EditorInfo.IME_ACTION_SEND)
+            EditorAction.NEXT -> performEditorActionOrFallback(ic, EditorInfo.IME_ACTION_NEXT)
+            EditorAction.DONE -> performEditorActionOrFallback(ic, EditorInfo.IME_ACTION_DONE)
+            EditorAction.CUSTOM -> {
+                val customId = currentInputEditorInfo?.actionId ?: 0
+                if (customId == 0 || !ic.performEditorAction(customId)) {
+                    fallbackEnter()
+                }
+            }
+            EditorAction.NONE -> fallbackEnter()
         }
-        val actionHandled = sendDefaultEditorAction(true)
-        if (!actionHandled) {
+    }
+
+    private fun performEditorActionOrFallback(
+        ic: android.view.inputmethod.InputConnection,
+        imeAction: Int
+    ) {
+        if (!ic.performEditorAction(imeAction)) {
+            fallbackEnter()
+        }
+    }
+
+    private fun fallbackEnter() {
+        if (!sendDefaultEditorAction(true)) {
             sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
         }
     }
 
     private fun handleMicClick() {
+        val session = sessionManager.currentSession()
+        if (session == null || !session.isActive) {
+            return
+        }
+        if (session.isSensitive) {
+            showTemporaryStatus(getString(R.string.kb_mic_disabled_sensitive))
+            return
+        }
+
+        if (voiceState == VoiceButtonState.LISTENING) {
+            speechEngine?.stop()
+            return
+        }
+        if (voiceState == VoiceButtonState.PROCESSING) {
+            return
+        }
+
         val hasMicPermission = ContextCompat.checkSelfPermission(
             this,
             Manifest.permission.RECORD_AUDIO
@@ -107,8 +296,7 @@ class ManglishInputMethod : InputMethodService() {
             return
         }
 
-        // SpeechEngine implementation arrives in Phase 5.
-        showTemporaryStatus(getString(R.string.kb_mic_phase_notice))
+        speechEngine?.start(session.sessionId, SpeechEngine.DEFAULT_LOCALE)
     }
 
     private fun showTemporaryStatus(message: String) {

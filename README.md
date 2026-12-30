@@ -7,8 +7,8 @@
 
 ## Current Status
 
-- **Phase:** 3 — Native Android keyboard (**Completed on branch `phase-3-keyboard`**, PR ready for review/merge before Phase 4)
-- **Implementation:** Debug APK builds (`app/build/outputs/apk/debug/app-debug.apk`, 9.5 MB) and 12/12 unit tests pass; emulator/device launch not yet executed.
+- **Phase:** 5 — Malayalam speech recognition (**Completed on branch `phase-5-speech-recognition`**, ready for review/merge before Phase 6)
+- **Implementation:** Debug APK builds (`app/build/outputs/apk/debug/app-debug.apk`, 9.5 MB) and 34/34 unit tests pass; Phases 2–4 verified on Android 16 emulator; physical-device `ml-IN` voice verification pending.
 - See [PROJECT_STATUS.md](PROJECT_STATUS.md) for live progress tracking.
 
 ## Planned Architecture

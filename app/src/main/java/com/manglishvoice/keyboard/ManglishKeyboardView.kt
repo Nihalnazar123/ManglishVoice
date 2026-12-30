@@ -15,7 +15,18 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.manglishvoice.R
+
+/**
+ * Visual states for the toolbar voice action button.
+ */
+enum class VoiceButtonState {
+    IDLE,
+    LISTENING,
+    PROCESSING
+}
 
 /**
  * Lightweight native View QWERTY keyboard for Manglish Voice.
@@ -33,6 +44,10 @@ class ManglishKeyboardView(
     private var state = KeyboardState()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var statusView: TextView? = null
+    private var micButtonView: LinearLayout? = null
+    private var micTextView: TextView? = null
+    private var isVoiceAllowed: Boolean = true
+    private var voiceButtonState: VoiceButtonState = VoiceButtonState.IDLE
     private val keysContainer: LinearLayout
     private val letterButtons = mutableListOf<TextView>()
     private var shiftButton: ImageView? = null
@@ -50,8 +65,25 @@ class ManglishKeyboardView(
     init {
         orientation = VERTICAL
         setBackgroundColor(ContextCompat.getColor(context, R.color.kb_background))
-        val padBottom = dp(8)
-        setPadding(0, 0, 0, padBottom)
+        val baseBottomPad = dp(8)
+        setPadding(0, 0, 0, baseBottomPad)
+        // Android 15/16 enforce edge-to-edge on IME windows; add the system nav/gesture bar inset
+        // so the Spacebar row stays cleanly above the gesture pill.
+        ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
+            val reportedBottom = insets.getInsetsIgnoringVisibility(
+                WindowInsetsCompat.Type.navigationBars() or
+                    WindowInsetsCompat.Type.mandatorySystemGestures()
+            ).bottom
+            val bottomInset = if (reportedBottom > 0) reportedBottom else fallbackNavBarHeightPx()
+            view.setPadding(0, 0, 0, baseBottomPad + bottomInset)
+            insets
+        }
+        addOnAttachStateChangeListener(object : OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                ViewCompat.requestApplyInsets(v)
+            }
+            override fun onViewDetachedFromWindow(v: View) = Unit
+        })
 
         addView(buildToolbar())
 
@@ -71,6 +103,60 @@ class ManglishKeyboardView(
 
     fun resetStatusMessage() {
         statusView?.text = context.getString(R.string.kb_toolbar_title)
+    }
+
+    fun setVoiceEnabled(enabled: Boolean) {
+        isVoiceAllowed = enabled
+        if (!enabled) {
+            voiceButtonState = VoiceButtonState.IDLE
+        }
+        renderVoiceButton()
+    }
+
+    fun setVoiceButtonState(state: VoiceButtonState) {
+        voiceButtonState = state
+        renderVoiceButton()
+    }
+
+    private fun renderVoiceButton() {
+        val mic = micButtonView ?: return
+        val label = micTextView ?: return
+        if (!isVoiceAllowed) {
+            mic.isEnabled = false
+            mic.isClickable = false
+            mic.alpha = 0.35f
+            mic.background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_mic_bg)
+            label.text = context.getString(R.string.kb_mic_label)
+            mic.contentDescription = context.getString(R.string.kb_mic_disabled_sensitive)
+            return
+        }
+
+        when (voiceButtonState) {
+            VoiceButtonState.IDLE -> {
+                mic.isEnabled = true
+                mic.isClickable = true
+                mic.alpha = 1f
+                mic.background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_mic_bg)
+                label.text = context.getString(R.string.kb_mic_label)
+                mic.contentDescription = context.getString(R.string.kb_cd_mic)
+            }
+            VoiceButtonState.LISTENING -> {
+                mic.isEnabled = true
+                mic.isClickable = true
+                mic.alpha = 1f
+                mic.background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_stop_bg)
+                label.text = context.getString(R.string.kb_stop_label)
+                mic.contentDescription = context.getString(R.string.kb_cd_stop)
+            }
+            VoiceButtonState.PROCESSING -> {
+                mic.isEnabled = false
+                mic.isClickable = false
+                mic.alpha = 0.7f
+                mic.background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_mic_bg)
+                label.text = context.getString(R.string.kb_processing_label)
+                mic.contentDescription = context.getString(R.string.kb_cd_processing)
+            }
+        }
     }
 
     fun release() {
@@ -132,6 +218,8 @@ class ManglishKeyboardView(
         }
         micButton.addView(micIcon)
         micButton.addView(micText)
+        micButtonView = micButton
+        micTextView = micText
         toolbar.addView(micButton)
 
         return toolbar
@@ -428,6 +516,11 @@ class ManglishKeyboardView(
             value.toFloat(),
             resources.displayMetrics
         ).toInt()
+    }
+
+    private fun fallbackNavBarHeightPx(): Int {
+        val resId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+        return if (resId > 0) resources.getDimensionPixelSize(resId) else dp(24)
     }
 
     companion object {
