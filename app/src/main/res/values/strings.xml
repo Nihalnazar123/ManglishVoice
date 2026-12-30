@@ -129,7 +129,11 @@
     <string name="kb_toolbar_title">Manglish Voice</string>
     <string name="kb_mic_label">Speak</string>
     <string name="kb_stop_label">Stop</string>
+    <string name="kb_cancel_label">Cancel</string>
     <string name="kb_processing_label">Wait…</string>
+    <string name="kb_cd_cancel">Cancel voice input</string>
+    <string name="kb_cd_suggestion_en">English suggestion</string>
+    <string name="kb_cd_suggestion_ml">Manglish suggestion</string>
     <string name="kb_speech_listening">Listening (ml-IN)…</string>
     <string name="kb_speech_processing">Processing speech…</string>
     <string name="kb_speech_partial_notice">Hearing speech… tap Stop</string>

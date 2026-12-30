@@ -21,6 +21,9 @@ interface EditorConnection {
     fun beginBatchEdit(): Boolean
     fun endBatchEdit(): Boolean
     fun commitText(text: CharSequence, newCursorPosition: Int): Boolean
+    fun setComposingText(text: CharSequence, newCursorPosition: Int): Boolean =
+        commitText(text, newCursorPosition)
+    fun finishComposingText(): Boolean = true
     fun getSelectedText(flags: Int): CharSequence?
     fun getTextBeforeCursor(length: Int, flags: Int): CharSequence?
     fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean
@@ -36,6 +39,9 @@ class InputConnectionAdapter(
     override fun endBatchEdit(): Boolean = inputConnection.endBatchEdit()
     override fun commitText(text: CharSequence, newCursorPosition: Int): Boolean =
         inputConnection.commitText(text, newCursorPosition)
+    override fun setComposingText(text: CharSequence, newCursorPosition: Int): Boolean =
+        inputConnection.setComposingText(text, newCursorPosition)
+    override fun finishComposingText(): Boolean = inputConnection.finishComposingText()
     override fun getSelectedText(flags: Int): CharSequence? = inputConnection.getSelectedText(flags)
     override fun getTextBeforeCursor(length: Int, flags: Int): CharSequence? =
         inputConnection.getTextBeforeCursor(length, flags)
@@ -56,6 +62,43 @@ class TextInsertionGateway(
     private val sessionManager: EditorSessionManager,
     private val connectionProvider: () -> EditorConnection?
 ) {
+    /**
+     * Replaces the current word before the cursor with [replacement] (and optionally appends a
+     * trailing space when [appendSpace] is true) inside a single atomic batch edit.
+     */
+    fun replaceWordBeforeCursor(
+        sessionId: Long,
+        currentWordLength: Int,
+        replacement: String,
+        appendSpace: Boolean = false
+    ): InsertionResult {
+        if (replacement.isEmpty()) return InsertionResult.EmptyText
+        if (!sessionManager.isValid(sessionId)) return InsertionResult.StaleSession
+
+        val connection = connectionProvider() ?: return InsertionResult.NoConnection
+        return executeBatchEdit(connection) {
+            if (!sessionManager.isValid(sessionId)) {
+                return@executeBatchEdit InsertionResult.StaleSession
+            }
+            connection.finishComposingText()
+            if (currentWordLength > 0) {
+                connection.deleteSurroundingText(currentWordLength, 0)
+            }
+            val textToCommit = if (appendSpace) "$replacement " else replacement
+            val committed = connection.commitText(textToCommit, 1)
+            if (committed) InsertionResult.Inserted else InsertionResult.Failed("replaceWord commitText failed")
+        }
+    }
+
+    /**
+     * Reads text immediately before the cursor safely for suggestion generation.
+     */
+    fun readTextBeforeCursor(sessionId: Long, maxChars: Int = SUGGESTION_LOOKBACK_CHARS): CharSequence? {
+        if (!sessionManager.isValid(sessionId)) return null
+        val connection = connectionProvider() ?: return null
+        return runCatching { connection.getTextBeforeCursor(maxChars, 0) }.getOrNull()
+    }
+
     /**
      * Commits [text] into the active editor only if [sessionId] is still valid.
      */
@@ -126,5 +169,6 @@ class TextInsertionGateway(
     companion object {
         // Enough context to cover multi-code-point ZWJ emoji sequences and Malayalam conjuncts.
         private const val DELETE_LOOKBACK_CHARS = 32
+        private const val SUGGESTION_LOOKBACK_CHARS = 64
     }
 }

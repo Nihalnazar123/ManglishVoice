@@ -10,6 +10,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -18,6 +19,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.manglishvoice.R
+import com.manglishvoice.suggestions.SuggestionCandidate
+import com.manglishvoice.suggestions.SuggestionLanguage
 
 /**
  * Visual states for the toolbar voice action button.
@@ -38,16 +41,23 @@ class ManglishKeyboardView(
     private val onKeyText: (String) -> Unit,
     private val onBackspace: () -> Unit,
     private val onEnter: () -> Unit,
-    private val onMicClick: () -> Unit
+    private val onMicClick: () -> Unit,
+    private val onCancelVoiceClick: () -> Unit = {},
+    private val onSuggestionClick: (SuggestionCandidate) -> Unit = {}
 ) : LinearLayout(context) {
 
     private var state = KeyboardState()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var statusView: TextView? = null
+    private var suggestionScroll: HorizontalScrollView? = null
+    private var suggestionContainer: LinearLayout? = null
+    private var cancelButtonView: TextView? = null
     private var micButtonView: LinearLayout? = null
     private var micTextView: TextView? = null
     private var isVoiceAllowed: Boolean = true
     private var voiceButtonState: VoiceButtonState = VoiceButtonState.IDLE
+    private var currentSuggestions: List<SuggestionCandidate> = emptyList()
+    private var isShowingTemporaryStatus: Boolean = false
     private val keysContainer: LinearLayout
     private val letterButtons = mutableListOf<TextView>()
     private var shiftButton: ImageView? = null
@@ -98,11 +108,70 @@ class ManglishKeyboardView(
     }
 
     fun showStatusMessage(message: String) {
+        isShowingTemporaryStatus = true
         statusView?.text = message
+        statusView?.visibility = VISIBLE
+        suggestionScroll?.visibility = GONE
     }
 
     fun resetStatusMessage() {
+        isShowingTemporaryStatus = false
         statusView?.text = context.getString(R.string.kb_toolbar_title)
+        renderToolbarContent()
+    }
+
+    /**
+     * Updates the unified English + Manglish suggestion strip without hiding the mic button.
+     */
+    fun showSuggestions(suggestions: List<SuggestionCandidate>) {
+        currentSuggestions = suggestions
+        renderSuggestionChips()
+        if (!isShowingTemporaryStatus && voiceButtonState == VoiceButtonState.IDLE) {
+            renderToolbarContent()
+        }
+    }
+
+    private fun renderToolbarContent() {
+        val showChips = isVoiceAllowed &&
+            voiceButtonState == VoiceButtonState.IDLE &&
+            !isShowingTemporaryStatus &&
+            currentSuggestions.isNotEmpty()
+        suggestionScroll?.visibility = if (showChips) VISIBLE else GONE
+        statusView?.visibility = if (showChips) GONE else VISIBLE
+    }
+
+    private fun renderSuggestionChips() {
+        val container = suggestionContainer ?: return
+        container.removeAllViews()
+        currentSuggestions.forEach { candidate ->
+            val chip = TextView(context).apply {
+                text = candidate.text
+                setTextColor(ContextCompat.getColor(context, R.color.kb_key_text))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                typeface = Typeface.create(
+                    Typeface.DEFAULT,
+                    if (candidate.language == SuggestionLanguage.MANGLISH) Typeface.BOLD else Typeface.NORMAL
+                )
+                background = ContextCompat.getDrawable(context, R.drawable.keyboard_suggestion_chip_bg)
+                setPadding(dp(12), dp(6), dp(12), dp(6))
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                maxLines = 1
+                val langDesc = when (candidate.language) {
+                    SuggestionLanguage.ENGLISH -> context.getString(R.string.kb_cd_suggestion_en)
+                    SuggestionLanguage.MANGLISH -> context.getString(R.string.kb_cd_suggestion_ml)
+                    SuggestionLanguage.UNKNOWN -> ""
+                }
+                contentDescription = if (langDesc.isNotEmpty()) "${candidate.text}, $langDesc" else candidate.text
+                layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, dp(34)).apply {
+                    marginEnd = dp(6)
+                }
+                setOnClickListener { onSuggestionClick(candidate) }
+            }
+            container.addView(chip)
+        }
+        suggestionScroll?.scrollTo(0, 0)
     }
 
     fun setVoiceEnabled(enabled: Boolean) {
@@ -121,6 +190,7 @@ class ManglishKeyboardView(
     private fun renderVoiceButton() {
         val mic = micButtonView ?: return
         val label = micTextView ?: return
+        val cancel = cancelButtonView
         if (!isVoiceAllowed) {
             mic.isEnabled = false
             mic.isClickable = false
@@ -128,6 +198,8 @@ class ManglishKeyboardView(
             mic.background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_mic_bg)
             label.text = context.getString(R.string.kb_mic_label)
             mic.contentDescription = context.getString(R.string.kb_mic_disabled_sensitive)
+            cancel?.visibility = GONE
+            renderToolbarContent()
             return
         }
 
@@ -139,6 +211,7 @@ class ManglishKeyboardView(
                 mic.background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_mic_bg)
                 label.text = context.getString(R.string.kb_mic_label)
                 mic.contentDescription = context.getString(R.string.kb_cd_mic)
+                cancel?.visibility = GONE
             }
             VoiceButtonState.LISTENING -> {
                 mic.isEnabled = true
@@ -147,6 +220,7 @@ class ManglishKeyboardView(
                 mic.background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_stop_bg)
                 label.text = context.getString(R.string.kb_stop_label)
                 mic.contentDescription = context.getString(R.string.kb_cd_stop)
+                cancel?.visibility = VISIBLE
             }
             VoiceButtonState.PROCESSING -> {
                 mic.isEnabled = false
@@ -155,8 +229,10 @@ class ManglishKeyboardView(
                 mic.background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_mic_bg)
                 label.text = context.getString(R.string.kb_processing_label)
                 mic.contentDescription = context.getString(R.string.kb_cd_processing)
+                cancel?.visibility = GONE
             }
         }
+        renderToolbarContent()
     }
 
     fun release() {
@@ -188,6 +264,43 @@ class ManglishKeyboardView(
         }
         statusView = label
         toolbar.addView(label)
+
+        val scroll = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            visibility = GONE
+            layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(8)
+            }
+        }
+        val chipsRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+        }
+        scroll.addView(chipsRow)
+        suggestionScroll = scroll
+        suggestionContainer = chipsRow
+        toolbar.addView(scroll)
+
+        val cancelBtn = TextView(context).apply {
+            text = context.getString(R.string.kb_cancel_label)
+            setTextColor(ContextCompat.getColor(context, R.color.kb_status_text))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_special_bg)
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            isClickable = true
+            isFocusable = true
+            visibility = GONE
+            contentDescription = context.getString(R.string.kb_cd_cancel)
+            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, dp(36)).apply {
+                marginEnd = dp(6)
+            }
+            setOnClickListener { onCancelVoiceClick() }
+        }
+        cancelButtonView = cancelBtn
+        toolbar.addView(cancelBtn)
 
         val micButton = LinearLayout(context).apply {
             orientation = HORIZONTAL

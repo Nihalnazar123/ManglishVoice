@@ -23,6 +23,10 @@ import com.manglishvoice.speech.SpeechEngine
 import com.manglishvoice.speech.SpeechEngineState
 import com.manglishvoice.speech.SpeechError
 import com.manglishvoice.speech.SpeechModeRouter
+import com.manglishvoice.suggestions.BilingualSuggestionEngine
+import com.manglishvoice.suggestions.SuggestionCandidate
+import com.manglishvoice.suggestions.WordContext
+import com.manglishvoice.suggestions.WordContextHelper
 import com.manglishvoice.transliteration.ManglishPipeline
 
 /**
@@ -39,6 +43,8 @@ class ManglishInputMethod : InputMethodService() {
         currentInputConnection?.let(::InputConnectionAdapter)
     }
     private val speechModeRouter = SpeechModeRouter()
+    private val suggestionEngine = BilingualSuggestionEngine()
+    private var currentWordContext = WordContext(currentWord = "", previousWord = null)
     private var appPreferences: AppPreferences? = null
     private var historyRepository: SqliteHistoryRepository? = null
     private val manglishPipeline = ManglishPipeline(
@@ -66,7 +72,9 @@ class ManglishInputMethod : InputMethodService() {
             onKeyText = ::handleKeyText,
             onBackspace = ::handleBackspace,
             onEnter = ::handleEnter,
-            onMicClick = ::handleMicClick
+            onMicClick = ::handleMicClick,
+            onCancelVoiceClick = ::handleCancelVoice,
+            onSuggestionClick = ::handleSuggestionSelected
         )
         keyboardView = view
         sessionManager.currentSession()?.let { applyVoicePolicy(it) }
@@ -87,6 +95,24 @@ class ManglishInputMethod : InputMethodService() {
         mainHandler.removeCallbacks(resetStatusRunnable)
         keyboardView?.resetStatusMessage()
         applyVoicePolicy(session)
+        refreshSuggestions(session)
+    }
+
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int
+    ) {
+        super.onUpdateSelection(
+            oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd
+        )
+        val session = sessionManager.currentSession() ?: return
+        if (session.isActive) {
+            refreshSuggestions(session)
+        }
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -261,16 +287,56 @@ class ManglishInputMethod : InputMethodService() {
     }
 
     private fun handleKeyText(text: String) {
-        val sessionId = sessionManager.currentSessionId() ?: return
-        insertionGateway.commitText(sessionId, text)
+        val session = sessionManager.currentSession() ?: return
+        if (!session.isActive) return
+        insertionGateway.commitText(session.sessionId, text)
+        refreshSuggestions(session)
+    }
+
+    private fun handleSuggestionSelected(candidate: SuggestionCandidate) {
+        val session = sessionManager.currentSession() ?: return
+        if (!session.isActive || session.isSensitive) return
+        val wordLen = currentWordContext.currentWord.length
+        insertionGateway.replaceWordBeforeCursor(
+            sessionId = session.sessionId,
+            currentWordLength = wordLen,
+            replacement = candidate.text,
+            appendSpace = true
+        )
+        refreshSuggestions(session)
+    }
+
+    private fun handleCancelVoice() {
+        cancelSpeechIfActive()
+        keyboardView?.resetStatusMessage()
+        sessionManager.currentSession()?.takeIf { it.isActive }?.let(::refreshSuggestions)
+    }
+
+    private fun refreshSuggestions(session: EditorSession) {
+        if (!session.isActive || session.isSensitive) {
+            currentWordContext = WordContext("", null)
+            keyboardView?.showSuggestions(emptyList())
+            return
+        }
+        val beforeCursor = insertionGateway.readTextBeforeCursor(session.sessionId)
+        val ctx = WordContextHelper.extract(beforeCursor)
+        currentWordContext = ctx
+        val candidates = suggestionEngine.suggest(
+            currentWord = ctx.currentWord,
+            previousWord = ctx.previousWord,
+            maxResults = 6
+        )
+        keyboardView?.showSuggestions(candidates)
     }
 
     private fun handleBackspace() {
-        val sessionId = sessionManager.currentSessionId() ?: return
-        val result = insertionGateway.deleteBeforeCursor(sessionId)
-        if (result is InsertionResult.Failed && sessionManager.isValid(sessionId)) {
+        val session = sessionManager.currentSession() ?: return
+        if (!session.isActive) return
+        val result = insertionGateway.deleteBeforeCursor(session.sessionId)
+        if (result is InsertionResult.Failed && sessionManager.isValid(session.sessionId)) {
             sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
         }
+        refreshSuggestions(session)
     }
 
     private fun handleEnter() {
