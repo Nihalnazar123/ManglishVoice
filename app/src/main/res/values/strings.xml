@@ -75,9 +75,22 @@
     <!-- History screen -->
     <string name="history_title">Conversion history</string>
     <string name="history_empty_title">No conversions yet</string>
-    <string name="history_empty_body">Local conversion history using Room will be added in Phase 11. You will be able to edit, copy, share, clear all items, or turn history off anytime.</string>
+    <string name="history_empty_body">Use Speak on the keyboard to convert Malayalam into Manglish. Saved items appear here for editing, copying, and sharing.</string>
+    <string name="history_disabled_title">History is turned off</string>
+    <string name="history_disabled_body">Enable Save conversion history in Settings to keep local text conversions here.</string>
     <string name="history_privacy_note">Raw audio is never stored in history.</string>
     <string name="history_go_home">Go to Home</string>
+    <string name="history_clear_all">Clear all</string>
+    <string name="history_clear_dialog_title">Clear conversion history?</string>
+    <string name="history_clear_dialog_body">This permanently removes all saved text conversions from this device.</string>
+    <string name="history_clear_confirm">Clear</string>
+    <string name="history_edit_title">Edit Manglish text</string>
+    <string name="history_save">Save</string>
+    <string name="history_cancel">Cancel</string>
+    <string name="history_action_edit">Edit</string>
+    <string name="history_action_copy">Copy</string>
+    <string name="history_action_share">Share</string>
+    <string name="history_action_delete">Delete</string>
 
     <!-- Settings screen -->
     <string name="settings_title">Settings</string>
@@ -87,13 +100,20 @@
     <string name="settings_section_about">About</string>
 
     <string name="settings_correction_title">Automatic Manglish correction</string>
-    <string name="settings_correction_desc">Conservative spelling and spacing polish without changing meaning. Planned for Phase 8.</string>
+    <string name="settings_correction_desc">Conservative local spelling and spacing polish without translating meaning.</string>
     <string name="settings_mode_title">Recognition mode</string>
-    <string name="settings_mode_desc">Auto / Online / Offline (honest availability; no silent online fallback in offline-only mode). Planned for Phases 9–10.</string>
+    <string name="settings_mode_desc">Auto / Online / Offline (honest availability; no silent online fallback in offline-only mode).</string>
+    <string name="settings_mode_auto">Auto</string>
+    <string name="settings_mode_online">Online</string>
+    <string name="settings_mode_offline">Offline</string>
+    <string name="settings_mode_auto_desc">Uses offline speech if available, otherwise online recognition.</string>
+    <string name="settings_mode_online_desc">Always uses online speech recognition (requires internet).</string>
+    <string name="settings_mode_offline_desc">Offline only — never falls back silently to online recognition.</string>
+    <string name="settings_dialog_close">Close</string>
     <string name="settings_history_toggle_title">Save conversion history</string>
-    <string name="settings_history_toggle_desc">Store converted text locally with Room (no raw audio). Planned for Phase 11.</string>
+    <string name="settings_history_toggle_desc">Store converted text locally on this device (no raw audio).</string>
     <string name="settings_clear_history_title">Clear history</string>
-    <string name="settings_clear_history_desc">One-tap deletion of all local conversion history. Planned for Phase 11.</string>
+    <string name="settings_clear_history_desc">One-tap deletion of all local conversion history.</string>
     <string name="settings_privacy_summary_title">Privacy summary</string>
     <string name="settings_privacy_summary_body">No raw audio stored by default · No private chat logging · No API keys in the app · HTTPS only for online calls.</string>
 
@@ -123,6 +143,7 @@
     <string name="kb_speech_err_network">Network unavailable for speech</string>
     <string name="kb_speech_err_timeout">Speech timed out — try again</string>
     <string name="kb_speech_err_language">Malayalam (ml-IN) not supported here</string>
+    <string name="kb_speech_err_offline_unavailable">Offline ml-IN pack not installed on device</string>
     <string name="kb_speech_err_generic">Speech recognition failed — try again</string>
     <string name="kb_mic_phase_notice">Voice input arrives in Phase 5</string>
     <string name="kb_mic_permission_notice">Opening app to allow microphone…</string>

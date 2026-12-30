@@ -13,10 +13,16 @@ import android.view.inputmethod.EditorInfo
 import androidx.core.content.ContextCompat
 import com.manglishvoice.MainActivity
 import com.manglishvoice.R
+import com.manglishvoice.data.preferences.AppPreferences
+import com.manglishvoice.history.SqliteHistoryRepository
 import com.manglishvoice.speech.AndroidSpeechEngine
+import com.manglishvoice.speech.OfflineAvailability
+import com.manglishvoice.speech.RecognitionMode
+import com.manglishvoice.speech.RouteDecision
 import com.manglishvoice.speech.SpeechEngine
 import com.manglishvoice.speech.SpeechEngineState
 import com.manglishvoice.speech.SpeechError
+import com.manglishvoice.speech.SpeechModeRouter
 import com.manglishvoice.transliteration.ManglishPipeline
 
 /**
@@ -32,7 +38,12 @@ class ManglishInputMethod : InputMethodService() {
     private val insertionGateway = TextInsertionGateway(sessionManager) {
         currentInputConnection?.let(::InputConnectionAdapter)
     }
-    private val manglishPipeline = ManglishPipeline()
+    private val speechModeRouter = SpeechModeRouter()
+    private var appPreferences: AppPreferences? = null
+    private var historyRepository: SqliteHistoryRepository? = null
+    private val manglishPipeline = ManglishPipeline(
+        isCorrectionEnabledProvider = { appPreferences?.isAutoCorrectionEnabled() ?: false }
+    )
 
     private var speechEngine: SpeechEngine? = null
     private var voiceState: VoiceButtonState = VoiceButtonState.IDLE
@@ -44,6 +55,8 @@ class ManglishInputMethod : InputMethodService() {
 
     override fun onCreate() {
         super.onCreate()
+        appPreferences = AppPreferences(this)
+        historyRepository = SqliteHistoryRepository(this)
         speechEngine = AndroidSpeechEngine(this, ::onSpeechStateChanged)
     }
 
@@ -212,7 +225,19 @@ class ManglishInputMethod : InputMethodService() {
         val textToInsert = manglishPipeline.formatForInsertion(converted.manglishText, charBeforeCursor)
 
         when (commitVoiceText(sessionId, textToInsert)) {
-            InsertionResult.Inserted -> showTemporaryStatus(getString(R.string.kb_speech_inserted_notice))
+            InsertionResult.Inserted -> {
+                if (appPreferences?.isHistoryEnabled() == true) {
+                    runCatching {
+                        historyRepository?.insert(
+                            malayalamText = converted.malayalamText,
+                            rawManglishText = converted.rawManglishText,
+                            finalManglishText = converted.manglishText,
+                            wasCorrected = converted.correctionApplied
+                        )
+                    }
+                }
+                showTemporaryStatus(getString(R.string.kb_speech_inserted_notice))
+            }
             InsertionResult.StaleSession -> Unit
             InsertionResult.EmptyText -> showTemporaryStatus(getString(R.string.kb_speech_err_no_speech))
             InsertionResult.NoConnection,
@@ -318,7 +343,36 @@ class ManglishInputMethod : InputMethodService() {
             return
         }
 
-        speechEngine?.start(session.sessionId, SpeechEngine.DEFAULT_LOCALE)
+        val mode = appPreferences?.getRecognitionMode() ?: RecognitionMode.AUTO
+        val engine = speechEngine ?: return
+        val onlineAvailable = engine.isAvailable()
+        if (mode == RecognitionMode.OFFLINE) {
+            engine.checkOfflineSupport(SpeechEngine.DEFAULT_LOCALE) { offlineStatus ->
+                val decision = speechModeRouter.resolve(mode, onlineAvailable, offlineStatus)
+                when (decision) {
+                    is RouteDecision.UseOffline ->
+                        engine.start(session.sessionId, SpeechEngine.DEFAULT_LOCALE)
+                    is RouteDecision.Blocked ->
+                        showTemporaryStatus(getString(R.string.kb_speech_err_offline_unavailable))
+                    RouteDecision.UseOnline ->
+                        showTemporaryStatus(getString(R.string.kb_speech_err_offline_unavailable))
+                }
+            }
+            return
+        }
+
+        val route = speechModeRouter.resolve(
+            mode = mode,
+            isOnlineAvailable = onlineAvailable,
+            offlineAvailability = OfflineAvailability.LanguagePackMissing
+        )
+        when (route) {
+            RouteDecision.UseOnline,
+            is RouteDecision.UseOffline ->
+                engine.start(session.sessionId, SpeechEngine.DEFAULT_LOCALE)
+            is RouteDecision.Blocked ->
+                showTemporaryStatus(getString(speechErrorMessageRes(route.error)))
+        }
     }
 
     private fun showTemporaryStatus(message: String) {
