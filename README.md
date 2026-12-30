@@ -7,8 +7,8 @@
 
 ## Current Status
 
-- **Phase:** 6 — Malayalam-to-Manglish transliteration (**Completed on branch `phase-6-transliteration`**, ready for review/merge before Phase 7)
-- **Implementation:** Debug APK builds (`app/build/outputs/apk/debug/app-debug.apk`, 9.5 MB) and 44/44 unit tests pass; Phases 2–5 verified on emulator and physical device (`SM_M356B`).
+- **Phase:** 7 — End-to-end voice-to-Manglish flow (**Completed on branch `phase-7-end-to-end`**, ready for live spoken test & PR)
+- **Implementation:** Debug APK builds (`app/build/outputs/apk/debug/app-debug.apk`, 9.5 MB) and installed on `SM_M356B`; 48/48 unit tests pass.
 - See [PROJECT_STATUS.md](PROJECT_STATUS.md) for live progress tracking.
 
 ## Planned Architecture

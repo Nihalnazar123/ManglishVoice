@@ -10,8 +10,8 @@ Development proceeds strictly one phase at a time. Each phase is built on a dedi
 | **3** | Native Android keyboard | `InputMethodService`, manifest, `manglish_method.xml`, QWERTY layout, mic placeholder, backspace/space/enter | **Done** (PR #2 merged `623c137`; device launch pending) |
 | **4** | Safe text insertion & lifecycle | Editor session tracking, stale-result guard, null `InputConnection`, editor actions, sensitive-field blocking, Unicode backspace | **Done** (`phase-4-safe-insertion` `879db0d`; 28/28 tests + API 36 nav inset verified) |
 | **5** | Malayalam speech recognition | `SpeechEngine` interface, `AndroidSpeechEngine` (`ml-IN`), start/stop/cancel/release, error handling | **Done** (PR #3 merged `c977e2a`; live SM_M356B verified incl. airplane-mode UI) |
-| **6** | Malayalam-to-Manglish transliteration | Rule-based transliterator (vowels, consonants, signs, chillus, conjuncts, punctuation, mixed English) + unit tests | **Done** (`phase-6-transliteration`; APK built & 44/44 tests pass) |
-| **7** | End-to-end voice-to-Manglish | Mic → Recognition → Stop → Transliteration → Direct insertion (no confirmation, no duplicates) | Pending |
+| **6** | Malayalam-to-Manglish transliteration | Rule-based transliterator (vowels, consonants, signs, chillus, conjuncts, punctuation, mixed English) + unit tests | **Done** (`phase-6-transliteration` `3b41cbb`; 44/44 tests + SM_M356B regression pass) |
+| **7** | End-to-end voice-to-Manglish | Mic → Recognition → Stop → Transliteration → Direct insertion (no confirmation, no duplicates) | **Done** (`phase-7-end-to-end`; APK built & installed on SM_M356B; 48/48 tests pass; live spoken check pending unlock) |
 | **8** | Automatic Manglish correction | `ManglishCorrector` interface, opt-in/out setting, conservative rules, fallback to raw transliteration | Pending |
 | **9** | Online backend & API integration | FastAPI `POST /v1/manglish/convert`, validation, timeouts, HTTPS, tests, no secrets in APK | Pending |
 | **10** | Offline Malayalam speech recognition | Model evaluation (Vosk/Whisper etc.), license/size/perf check, offline impl if feasible, airplane-mode testing | Pending |

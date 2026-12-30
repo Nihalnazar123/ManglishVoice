@@ -17,14 +17,14 @@ import com.manglishvoice.speech.AndroidSpeechEngine
 import com.manglishvoice.speech.SpeechEngine
 import com.manglishvoice.speech.SpeechEngineState
 import com.manglishvoice.speech.SpeechError
+import com.manglishvoice.transliteration.ManglishPipeline
 
 /**
  * Native Android system keyboard service for Manglish Voice.
  *
- * Phase 4 provides editor session tracking, stale-callback guards, batch-edit safety,
- * sensitive-field voice blocking, editor-action handling, and grapheme-safe deletion.
- * Phase 5 wires Malayalam (ml-IN) speech recognition via [SpeechEngine] with explicit
- * Speak/Stop/Processing states (transliteration & insertion arrive in Phases 6–7).
+ * Connects Malayalam (ml-IN) speech recognition -> deterministic Malayalam-to-Manglish
+ * transliteration -> safe, session-guarded `InputConnection.commitText()` directly into the
+ * active text field without clipboard or confirmation steps.
  */
 class ManglishInputMethod : InputMethodService() {
 
@@ -32,6 +32,7 @@ class ManglishInputMethod : InputMethodService() {
     private val insertionGateway = TextInsertionGateway(sessionManager) {
         currentInputConnection?.let(::InputConnectionAdapter)
     }
+    private val manglishPipeline = ManglishPipeline()
 
     private var speechEngine: SpeechEngine? = null
     private var voiceState: VoiceButtonState = VoiceButtonState.IDLE
@@ -185,8 +186,7 @@ class ManglishInputMethod : InputMethodService() {
                 if (!sessionManager.isValid(state.sessionId)) {
                     return
                 }
-                // Phase 6 adds Malayalam-to-Manglish transliteration; Phase 7 connects insertion.
-                showTemporaryStatus(getString(R.string.kb_speech_heard_phase_notice))
+                handleVoiceFinalResult(state.sessionId, state.text)
             }
             is SpeechEngineState.Error -> {
                 voiceState = VoiceButtonState.IDLE
@@ -196,6 +196,28 @@ class ManglishInputMethod : InputMethodService() {
                 }
                 showTemporaryStatus(getString(speechErrorMessageRes(state.error)))
             }
+        }
+    }
+
+    private fun handleVoiceFinalResult(sessionId: Long, malayalamText: String) {
+        val converted = manglishPipeline.process(malayalamText)
+        if (converted == null) {
+            showTemporaryStatus(getString(R.string.kb_speech_err_no_speech))
+            return
+        }
+
+        val charBeforeCursor = currentInputConnection
+            ?.getTextBeforeCursor(1, 0)
+            ?.lastOrNull()
+        val textToInsert = manglishPipeline.formatForInsertion(converted.manglishText, charBeforeCursor)
+
+        when (commitVoiceText(sessionId, textToInsert)) {
+            InsertionResult.Inserted -> showTemporaryStatus(getString(R.string.kb_speech_inserted_notice))
+            InsertionResult.StaleSession -> Unit
+            InsertionResult.EmptyText -> showTemporaryStatus(getString(R.string.kb_speech_err_no_speech))
+            InsertionResult.NoConnection,
+            InsertionResult.Deleted,
+            is InsertionResult.Failed -> showTemporaryStatus(getString(R.string.kb_speech_err_insert))
         }
     }
 
