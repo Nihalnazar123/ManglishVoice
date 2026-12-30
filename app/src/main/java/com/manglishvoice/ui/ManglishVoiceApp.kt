@@ -37,6 +37,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.manglishvoice.R
 import com.manglishvoice.data.preferences.AppPreferences
+import com.manglishvoice.history.SqliteHistoryRepository
 import com.manglishvoice.speech.RecognitionMode
 import com.manglishvoice.ui.history.HistoryScreen
 import com.manglishvoice.ui.home.HomeScreen
@@ -57,6 +58,7 @@ fun ManglishVoiceApp(
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val appPreferences = remember(context) { AppPreferences(context) }
+    val historyRepository = remember(context) { SqliteHistoryRepository(context) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val view = LocalView.current
 
@@ -66,6 +68,8 @@ fun ManglishVoiceApp(
     var setupStatus by remember { mutableStateOf(SystemSetupHelper.readSetupStatus(context)) }
     var autoCorrectionEnabled by remember { mutableStateOf(appPreferences.isAutoCorrectionEnabled()) }
     var recognitionMode by remember { mutableStateOf(appPreferences.getRecognitionMode()) }
+    var historyEnabled by remember { mutableStateOf(appPreferences.isHistoryEnabled()) }
+    var historyItems by remember { mutableStateOf(historyRepository.getAll()) }
     var hasRequestedMicOnce by rememberSaveable { mutableStateOf(false) }
     var isMicPermanentlyDenied by rememberSaveable { mutableStateOf(false) }
     var setupErrorMessage by remember { mutableStateOf<String?>(null) }
@@ -76,6 +80,7 @@ fun ManglishVoiceApp(
         if (updated.isMicPermissionGranted) {
             isMicPermanentlyDenied = false
         }
+        historyItems = historyRepository.getAll()
     }
 
     // Refresh live IME & permission status whenever the user returns from system settings.
@@ -182,7 +187,10 @@ fun ManglishVoiceApp(
                     )
                     NavigationBarItem(
                         selected = currentTab == MainTab.HISTORY,
-                        onClick = { currentTab = MainTab.HISTORY },
+                        onClick = {
+                            currentTab = MainTab.HISTORY
+                            historyItems = historyRepository.getAll()
+                        },
                         icon = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_history),
@@ -227,6 +235,20 @@ fun ManglishVoiceApp(
                 )
 
                 MainTab.HISTORY -> HistoryScreen(
+                    items = historyItems,
+                    historyEnabled = historyEnabled,
+                    onEditItem = { id, newText ->
+                        historyRepository.updateFinalText(id, newText)
+                        historyItems = historyRepository.getAll()
+                    },
+                    onDeleteItem = { id ->
+                        historyRepository.deleteById(id)
+                        historyItems = historyRepository.getAll()
+                    },
+                    onClearAll = {
+                        historyRepository.clearAll()
+                        historyItems = emptyList()
+                    },
                     onGoHome = { currentTab = MainTab.HOME },
                     modifier = contentModifier
                 )
@@ -236,6 +258,7 @@ fun ManglishVoiceApp(
                     appVersion = appVersion,
                     autoCorrectionEnabled = autoCorrectionEnabled,
                     recognitionMode = recognitionMode,
+                    historyEnabled = historyEnabled,
                     onAutoCorrectionChanged = { enabled ->
                         autoCorrectionEnabled = enabled
                         appPreferences.setAutoCorrectionEnabled(enabled)
@@ -243,6 +266,14 @@ fun ManglishVoiceApp(
                     onRecognitionModeChanged = { mode ->
                         recognitionMode = mode
                         appPreferences.setRecognitionMode(mode)
+                    },
+                    onHistoryEnabledChanged = { enabled ->
+                        historyEnabled = enabled
+                        appPreferences.setHistoryEnabled(enabled)
+                    },
+                    onClearHistory = {
+                        historyRepository.clearAll()
+                        historyItems = emptyList()
                     },
                     onOpenSetupStep = { step ->
                         setupErrorMessage = null

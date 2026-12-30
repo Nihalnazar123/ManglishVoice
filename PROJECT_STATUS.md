@@ -1,7 +1,7 @@
 # Project Status — Manglish Voice
 
 **Last updated:** 2026-12-30  
-**Current phase:** Phase 10 — Offline Malayalam speech recognition (**Completed with documented limitation on branch `phase-10-offline-speech`**)
+**Current phase:** Phase 11 — History, editing, copy & share (**Completed on branch `phase-11-history`**, live verified on `SM_M356B`)
 
 ## Completed Features
 
@@ -15,32 +15,40 @@
 - **Phase 7:** `ManglishPipeline` wired `SpeechEngineState.FinalResult` → `MalayalamTransliterator` → `TextInsertionGateway.commitText()` with smart leading-space formatting; 48/48 tests + live spoken Malayalam → Manglish test verified accurate on `SM_M356B` (`phase-7-end-to-end`, commit `9071328`).
 - **Phase 8:** `ManglishCorrector`, offline `ConservativeManglishCorrector`, opt-in pipeline integration with fail-open fallback, 70-entry `tests/data/manglish_corpus.csv` (`phase-8-correction`, commit `7764089`).
 - **Phase 9:** Optional FastAPI backend (`GET /health`, `POST /v1/manglish/convert`), constant-time `X-API-Key`, rate limiter, HTTPS-only `RemoteApiConfig`, 9/9 pytest + 57/57 Android tests (`phase-9-backend-api`, commit `58ba14f`).
-- **Phase 10:**
-  - `docs/OFFLINE_SPEECH_EVALUATION.md`: honest evaluation of Android on-device `SpeechRecognizer` (SODA `ml-IN`), Vosk, Whisper (`whisper.cpp`), and IndicConformer/IndicWhisper, grounded in the real `SM_M356B` `error 12` finding.
-  - `RecognitionMode.kt`: `RecognitionMode` (`AUTO`, `ONLINE`, `OFFLINE`), `OfflineAvailability`, `RouteDecision`, and privacy-respecting `SpeechModeRouter` (**never** silently falls back to online when `OFFLINE` mode is selected).
-  - Added 4 JVM unit tests in `SpeechModeRouterTest.kt` (`61/61` total passing).
+- **Phase 10:** Offline Malayalam ASR evaluation (`docs/OFFLINE_SPEECH_EVALUATION.md`), `RecognitionMode` + honest `SpeechModeRouter`, API 33+ `checkOfflineSupport()`/`requestOfflineModelDownload()`, and live Settings wiring (`phase-10-offline-speech`, commits `3c71a0d`, `2d8ae59`).
+- **Phase 11:**
+  - `HistoryModels.kt` (`HistoryItem`, `HistoryRepository`) and `SqliteHistoryRepository.kt` (parameterized `SQLiteOpenHelper`, zero raw audio stored, swappable for Room if desired).
+  - `ManglishInputMethod`: saves successful voice conversions when `historyEnabled` is ON (never blocks insertion).
+  - `HistoryScreen`: live list with **Edit** dialog, **Copy**, **Share**, **Delete**, **Clear all** confirmation, empty & disabled states.
+  - `SettingsScreen` + `AppPreferences`: live **Save conversion history** switch and **Clear history** confirmation dialog — **zero** remaining placeholder `Phase N` badges in Settings.
+  - Added `HistoryModelsTest.kt` (`63/63` Android unit tests passing).
 
 ## Pending Features
 
-- Phases 11–15 (starting with **Phase 11 — History, editing, copy & share** using Room or local persistence with clear/disable controls and zero raw audio).
-- Verified offline Malayalam model/language pack on physical devices (blocked until Google `ml-IN` pack download or optional `whisper.cpp` evaluation is approved).
+- Phases 12–15 (Phase 12 Settings & privacy controls are now largely live; next: **Phase 13 — Reliability, accessibility & performance**, **Phase 14 — Full QA & security**, **Phase 15 — Release preparation**).
 
-## Files Created (Phase 10)
+## Files Created (Phase 11)
 
-- `docs/OFFLINE_SPEECH_EVALUATION.md`
-- `app/src/main/java/com/manglishvoice/speech/RecognitionMode.kt`
-- `app/src/test/java/com/manglishvoice/speech/SpeechModeRouterTest.kt`
+- `app/src/main/java/com/manglishvoice/history/HistoryModels.kt`
+- `app/src/main/java/com/manglishvoice/history/SqliteHistoryRepository.kt`
+- `app/src/test/java/com/manglishvoice/history/HistoryModelsTest.kt`
 
-## Files Modified (Phase 10)
+## Files Modified (Phase 11)
 
+- `app/src/main/java/com/manglishvoice/data/preferences/AppPreferences.kt`
+- `app/src/main/java/com/manglishvoice/keyboard/ManglishInputMethod.kt`
+- `app/src/main/java/com/manglishvoice/ui/history/HistoryScreen.kt`
+- `app/src/main/java/com/manglishvoice/ui/settings/SettingsScreen.kt`
+- `app/src/main/java/com/manglishvoice/ui/ManglishVoiceApp.kt`
+- `app/src/main/res/values/strings.xml`
 - `PROJECT_STATUS.md`
 - `docs/DEVELOPMENT_ROADMAP.md`
 - `README.md`
 
 ## Build Status
 
-- **PASS (Android):** `./gradlew assembleDebug testDebugUnitTest --offline` succeeded in 1s (`61/61` unit tests pass).
-- **PASS (Python backend):** `PYTHONPATH=backend python3 -m pytest backend/tests -v` — `9/9` pass.
+- **PASS (Android):** `./gradlew assembleDebug testDebugUnitTest --offline` succeeded in 2s (**63/63** unit tests pass).
+- **PASS (Device — `SM_M356B`):** APK installed, **History** and **Settings** screens visually verified with zero `AndroidRuntime:E` crashes.
 - **PASS (Physical device — Samsung Galaxy M35 5G `SM_M356B`, Android 16 / API 36, Phase 8 regression verified):**
   - Debug APK installed (`Success`), `MainActivity` launched (PID `3840`), `ManglishInputMethod` bound (`mActive=true`, `mIsInputViewShown=true`), Speak/Stop + `NO_SPEECH_DETECTED` mic release verified with zero `AndroidRuntime:E` crashes.
 - **PASS (Android 16 / API 36 emulator `Manglish_API36`, Phases 2–4 verified):**
@@ -68,8 +76,8 @@
 
 - **Repository:** `https://github.com/Nihalnazar123/ManglishVoice` (SSH remote `origin`, default branch `main`).
 - **Merged on `origin/main`:** `phase-0`, `phase-1`, `phase-2` (PR #1), `phase-3-keyboard` (PR #2 `623c137`), `phase-5-speech-recognition` (PR #3 `c977e2a`, includes Phase 4 `879db0d` & Phase 5 `d303f21`).
-- **Active branch chain:** `phase-9-backend-api` (`58ba14f`, pushed) → `phase-10-offline-speech` (uncommitted).
+- **Active branch chain:** `phase-10-offline-speech` (`2d8ae59`, pushed) → `phase-11-history` (uncommitted).
 
 ## Next Phase
 
-- **Phase 11 — History, editing, copy & share** (pending user approval).
+- **Phase 12–15** — Privacy audit, accessibility/performance hardening, full QA regression, and release preparation.

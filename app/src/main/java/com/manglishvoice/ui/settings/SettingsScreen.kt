@@ -58,12 +58,16 @@ fun SettingsScreen(
     appVersion: String,
     autoCorrectionEnabled: Boolean,
     recognitionMode: RecognitionMode,
+    historyEnabled: Boolean,
     onAutoCorrectionChanged: (Boolean) -> Unit,
     onRecognitionModeChanged: (RecognitionMode) -> Unit,
+    onHistoryEnabledChanged: (Boolean) -> Unit,
+    onClearHistory: () -> Unit,
     onOpenSetupStep: (SetupStep) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showModeDialog by remember { mutableStateOf(false) }
+    var showClearHistoryDialog by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -166,17 +170,39 @@ fun SettingsScreen(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                PlannedSwitchRow(
+                LiveSwitchRow(
                     title = stringResource(R.string.settings_history_toggle_title),
                     description = stringResource(R.string.settings_history_toggle_desc),
-                    phaseBadge = stringResource(R.string.settings_badge_phase, 11)
+                    checked = historyEnabled,
+                    onCheckedChange = onHistoryEnabledChanged
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                PlannedInfoRow(
-                    title = stringResource(R.string.settings_clear_history_title),
-                    description = stringResource(R.string.settings_clear_history_desc),
-                    phaseBadge = stringResource(R.string.settings_badge_phase, 11)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showClearHistoryDialog = true }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_clear_history_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.settings_clear_history_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = stringResource(R.string.settings_clear_history_title),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -235,6 +261,29 @@ fun SettingsScreen(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+    }
+
+    if (showClearHistoryDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearHistoryDialog = false },
+            title = { Text(stringResource(R.string.history_clear_dialog_title)) },
+            text = { Text(stringResource(R.string.history_clear_dialog_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onClearHistory()
+                        showClearHistoryDialog = false
+                    }
+                ) {
+                    Text(stringResource(R.string.history_clear_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearHistoryDialog = false }) {
+                    Text(stringResource(R.string.history_cancel))
+                }
+            }
+        )
     }
 }
 
@@ -539,8 +588,11 @@ private fun SettingsScreenPreview() {
             appVersion = "0.1.0",
             autoCorrectionEnabled = true,
             recognitionMode = RecognitionMode.AUTO,
+            historyEnabled = true,
             onAutoCorrectionChanged = {},
             onRecognitionModeChanged = {},
+            onHistoryEnabledChanged = {},
+            onClearHistory = {},
             onOpenSetupStep = {}
         )
     }

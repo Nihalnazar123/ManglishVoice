@@ -14,8 +14,8 @@ Development proceeds strictly one phase at a time. Each phase is built on a dedi
 | **7** | End-to-end voice-to-Manglish | Mic → Recognition → Stop → Transliteration → Direct insertion (no confirmation, no duplicates) | **Done** (`phase-7-end-to-end` `9071328`; 48/48 tests + live SM_M356B voice verified) |
 | **8** | Automatic Manglish correction | `ManglishCorrector` interface, opt-in/out setting, conservative rules, fallback to raw transliteration | **Done** (`phase-8-correction` `7764089`; 55/55 tests + 70-entry corpus) |
 | **9** | Online backend & API integration | FastAPI `POST /v1/manglish/convert`, validation, timeouts, HTTPS, tests, no secrets in APK | **Done** (`phase-9-backend-api`; 57/57 Android + 9/9 FastAPI pytest pass) |
-| **10** | Offline Malayalam speech recognition | Model evaluation (Vosk/Whisper etc.), license/size/perf check, offline impl if feasible, airplane-mode testing | **Done with documented limitation** (`phase-10-offline-speech`; honest router + 61/61 tests; no offline `ml-IN` pack bundled) |
-| **11** | History, editing, copy & share | Room DB, history list, edit, copy, share, clear history, disable toggle (no raw audio) | Pending |
+| **10** | Offline Malayalam speech recognition | Model evaluation (Vosk/Whisper etc.), license/size/perf check, offline impl if feasible, airplane-mode testing | **Done with documented limitation** (`phase-10-offline-speech` `2d8ae59`; API 33+ check/download + live Settings) |
+| **11** | History, editing, copy & share | Local DB, history list, edit, copy, share, clear history, disable toggle (no raw audio) | **Done** (`phase-11-history`; SQLite + 63/63 tests + SM_M356B verified) |
 | **12** | Settings & privacy controls | Correction toggle, mode selector (honest offline behavior), history controls, model status, privacy info | Pending |
 | **13** | Reliability, accessibility & performance | App switching, rotation, network drops, long speech, memory, battery, a11y | Pending |
 | **14** | Complete QA & security testing | Full test execution with Pass/Fail/Blocked/Not Tested statuses, security/privacy checks | Pending |

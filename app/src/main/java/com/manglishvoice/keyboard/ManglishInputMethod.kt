@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.manglishvoice.MainActivity
 import com.manglishvoice.R
 import com.manglishvoice.data.preferences.AppPreferences
+import com.manglishvoice.history.SqliteHistoryRepository
 import com.manglishvoice.speech.AndroidSpeechEngine
 import com.manglishvoice.speech.OfflineAvailability
 import com.manglishvoice.speech.RecognitionMode
@@ -39,6 +40,7 @@ class ManglishInputMethod : InputMethodService() {
     }
     private val speechModeRouter = SpeechModeRouter()
     private var appPreferences: AppPreferences? = null
+    private var historyRepository: SqliteHistoryRepository? = null
     private val manglishPipeline = ManglishPipeline(
         isCorrectionEnabledProvider = { appPreferences?.isAutoCorrectionEnabled() ?: false }
     )
@@ -54,6 +56,7 @@ class ManglishInputMethod : InputMethodService() {
     override fun onCreate() {
         super.onCreate()
         appPreferences = AppPreferences(this)
+        historyRepository = SqliteHistoryRepository(this)
         speechEngine = AndroidSpeechEngine(this, ::onSpeechStateChanged)
     }
 
@@ -222,7 +225,19 @@ class ManglishInputMethod : InputMethodService() {
         val textToInsert = manglishPipeline.formatForInsertion(converted.manglishText, charBeforeCursor)
 
         when (commitVoiceText(sessionId, textToInsert)) {
-            InsertionResult.Inserted -> showTemporaryStatus(getString(R.string.kb_speech_inserted_notice))
+            InsertionResult.Inserted -> {
+                if (appPreferences?.isHistoryEnabled() == true) {
+                    runCatching {
+                        historyRepository?.insert(
+                            malayalamText = converted.malayalamText,
+                            rawManglishText = converted.rawManglishText,
+                            finalManglishText = converted.manglishText,
+                            wasCorrected = converted.correctionApplied
+                        )
+                    }
+                }
+                showTemporaryStatus(getString(R.string.kb_speech_inserted_notice))
+            }
             InsertionResult.StaleSession -> Unit
             InsertionResult.EmptyText -> showTemporaryStatus(getString(R.string.kb_speech_err_no_speech))
             InsertionResult.NoConnection,
