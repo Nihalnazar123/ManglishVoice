@@ -39,4 +39,42 @@ class ManglishPipelineTest {
         assertEquals(" naale", pipeline.formatForInsertion("naale", '.'))
         assertEquals("", pipeline.formatForInsertion("", 'a'))
     }
+
+    @Test
+    fun `applies conservative correction only when enabled`() {
+        val disabled = ManglishPipeline(isCorrectionEnabledProvider = { false })
+        val rawResult = disabled.process("നാളെ ഞാൻ ഓഫീസിൽ വരും")
+        assertEquals("naale njaan oopheesil varum", rawResult?.manglishText)
+        assertEquals(false, rawResult?.correctionApplied)
+
+        val enabled = ManglishPipeline(isCorrectionEnabledProvider = { true })
+        val correctedResult = enabled.process("നാളെ ഞാൻ ഓഫീസിൽ വരും")
+        assertEquals("naale njaan oopheesil varum", correctedResult?.rawManglishText)
+        assertEquals("naale njan office-il varum", correctedResult?.manglishText)
+        assertEquals(true, correctedResult?.correctionApplied)
+    }
+
+    @Test
+    fun `falls back to raw transliteration when corrector fails or returns blank`() {
+        val throwingCorrector = ManglishCorrector { throw IllegalStateException("timeout") }
+        val throwingPipeline = ManglishPipeline(
+            corrector = throwingCorrector,
+            isCorrectionEnabledProvider = { true }
+        )
+        val result1 = throwingPipeline.process("നാളെ ഞാൻ ഓഫീസിൽ വരും")
+        assertEquals("naale njaan oopheesil varum", result1?.manglishText)
+        assertEquals(true, result1?.usedCorrectionFallback)
+        assertEquals(false, result1?.correctionApplied)
+
+        val blankCorrector = ManglishCorrector {
+            CorrectionResult(rawText = it, finalText = "   ", wasCorrected = true)
+        }
+        val blankPipeline = ManglishPipeline(
+            corrector = blankCorrector,
+            isCorrectionEnabledProvider = { true }
+        )
+        val result2 = blankPipeline.process("നാളെ ഞാൻ ഓഫീസിൽ വരും")
+        assertEquals("naale njaan oopheesil varum", result2?.manglishText)
+        assertEquals(false, result2?.correctionApplied)
+    }
 }

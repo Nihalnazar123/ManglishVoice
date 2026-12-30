@@ -1,0 +1,71 @@
+category,malayalam,expected_raw_manglish,expected_corrected_manglish,notes
+greeting,നമസ്കാരം,namaskaaram,namaskaaram,Standard greeting
+greeting,സുഖമാണോ?,sukhamaanoo?,sukhamano?,Common wellbeing question
+greeting,ഗുഡ് മോർണിംഗ്,gud moorning,good morning,English greeting written in Malayalam
+greeting,ശുഭരാത്രി,shubharaathri,shubharathri,Good night
+pronoun,ഞാൻ,njaan,njan,First person singular
+pronoun,നമ്മൾ,nammal,nammal,First person plural inclusive
+pronoun,നിങ്ങൾ,ningal,ningal,Second person polite
+pronoun,നീ,nee,nee,Second person informal
+pronoun,അവൻ,avan,avan,Third person masculine
+pronoun,അവൾ,aval,aval,Third person feminine
+pronoun,എന്റെ,ente,ente,Possessive first person (ന്റ conjunct)
+pronoun,നിന്റെ,ninte,ninte,Possessive second person (ന്റ conjunct)
+pronoun,എന്താണ്?,enthaanu?,enthanu?,What is it
+pronoun,എവിടെയാണ്?,evideyaanu?,evideyanu?,Where is it (intervocalic ട -> d)
+pronoun,എങ്ങനെയുണ്ട്?,enganeyundu?,enganeyundu?,How are you
+verb,വരുന്നു,varunnu,varunnu,Coming
+verb,പോകുന്നു,pookunnu,pokunnu,Going
+verb,കഴിച്ചു,kazhichu,kazhichu,Ate
+verb,കാണാം,kaanaam,kanam,See you
+verb,പറഞ്ഞു,paranju,paranju,Said (ഞ്ഞ conjunct)
+verb,ചെയ്തു,cheythu,cheythu,Did
+verb,വന്ന്,vannu,vannu,Came (word-final virama)
+verb,വേണം,veenam,venam,Need/want
+verb,വേണ്ട,veenda,venda,Do not want
+verb,പറ്റും,pattum,pattum,Possible (റ്റ conjunct)
+verb,പറ്റില്ല,pattilla,pattilla,Not possible
+verb,ക്ഷമിക്കുക,kshamikkuka,kshamikkuka,Forgive/excuse (ക്ഷ conjunct)
+verb,വിളിക്കാം,vilikkaam,vilikkam,Will call
+daily_life,വെള്ളം,vellam,vellam,Water
+daily_life,ചായ,chaaya,chaya,Tea
+daily_life,ഭക്ഷണം,bhakshanam,bhakshanam,Food
+daily_life,വീട്,veedu,veedu,House
+daily_life,സമയം,samayam,samayam,Time
+daily_life,നാളെ,naale,naale,Tomorrow
+daily_life,ഇന്ന്,innu,innu,Today
+daily_life,ഇന്നലെ,innale,innale,Yesterday
+daily_life,അമ്മ,amma,amma,Mother
+daily_life,അച്ഛൻ,achhan,achan,Father
+daily_life,സുഹൃത്ത്,suhruthu,suhruthu,Friend
+daily_life,നല്ലത്,nallathu,nallathu,Good
+loanword,ഓഫീസ്,oophees,office,English loanword
+loanword,ഓഫീസിൽ,oopheesil,office-il,Loanword with locative -il
+loanword,ഹോസ്പിറ്റൽ,hoospittal,hospital,English loanword
+loanword,ഹോസ്പിറ്റലിൽ,hoospittalil,hospital-il,Loanword with locative -il
+loanword,സ്കൂൾ,skool,school,English loanword
+loanword,സ്കൂളിൽ,skoolil,school-il,Loanword with locative -il
+loanword,മീറ്റിംഗ്,meetting,meeting,English loanword
+loanword,മീറ്റിംഗിൽ,meettingil,meeting-il,Loanword with locative -il
+loanword,ഫോൺ,phoon,phone,English loanword
+loanword,ഫോണിൽ,phoonil,phone-il,Loanword with locative -il
+loanword,ബസ്,bas,bus,English loanword
+loanword,ട്രെയിൻ,treyin,train,English loanword
+loanword,കോളേജ്,kooleej,college,English loanword
+loanword,നമ്പർ,nambar,number,English loanword
+sentence,നാളെ ഞാൻ ഓഫീസിൽ വരും,naale njaan oopheesil varum,naale njan office-il varum,Core product example sentence
+sentence,നിങ്ങൾ എവിടെയാണ്?,ningal evideyaanu?,ningal evideyanu?,Core product example question
+sentence,ഞാൻ വീട്ടിൽ എത്തി,njaan veettil ethi,njan veettil ethi,Arrived home
+sentence,കുറച്ച് കഴിഞ്ഞ് വിളിക്കാം,kurachhu kazhinju vilikkaam,kurachu kazhinju vilikkam,Will call shortly
+sentence,എനിക്ക് ചായ വേണം,enikku chaaya veenam,enikku chaya venam,I want tea
+sentence,ഇന്ന് ഭയങ്കര മഴയാണ്,innu bhayankara mazhayaanu,innu bhayankara mazhayanu,Heavy rain today
+mixed_english,നാളെ office-ൽ കാണാം!,naale office-l kaanaam!,naale office-l kaanaam!,Code-switched Malayalam + English + punctuation
+mixed_english,അവൻ WhatsApp message അയച്ചു,avan WhatsApp message ayachu,avan WhatsApp message ayachu,Brand name preserved verbatim
+mixed_english,meeting 5 മണിക്ക് തുടങ്ങും,meeting 5 manikku thudangum,meeting 5 manikku thudangum,ASCII digit + English + Malayalam
+dialect_informal,എന്താ മോനെ വിശേഷം?,enthaa moone visheesham?,entha mone vishesham?,Colloquial friendly greeting
+dialect_informal,നീ എവിടെയാ?,nee evideyaa?,nee evideya?,Informal spoken question
+dialect_informal,ശരി അപ്പോൾ കാണാം,shari appool kaanaam,shari appol kaanaam,Informal sign-off
+ambiguous_name,Basil Kochi-yil varum,Basil Kochi-yil varum,Basil Kochi-yil varum,Must not rewrite proper name Basil to bus-il
+ambiguous_name,Arun ഇന്ന് വരില്ല,Arun innu varilla,Arun innu varilla,Must preserve proper name Arun
+number_punct,₹500 തരണം.,₹500 tharanam.,₹500 tharanam.,Currency symbol + digits + period
+number_punct,൦൧൨൩൪൫൬൭൮൯,0123456789,0123456789,Malayalam numerals 0-9

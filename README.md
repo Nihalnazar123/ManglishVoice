@@ -7,8 +7,8 @@
 
 ## Current Status
 
-- **Phase:** 7 — End-to-end voice-to-Manglish flow (**Completed on branch `phase-7-end-to-end`**, ready for live spoken test & PR)
-- **Implementation:** Debug APK builds (`app/build/outputs/apk/debug/app-debug.apk`, 9.5 MB) and installed on `SM_M356B`; 48/48 unit tests pass.
+- **Phase:** 8 — Automatic Manglish correction (**Completed on branch `phase-8-correction`**, ready for review/merge before Phase 9)
+- **Implementation:** Debug APK builds (`app/build/outputs/apk/debug/app-debug.apk`, 9.5 MB) and verified on `SM_M356B`; 55/55 unit tests pass.
 - See [PROJECT_STATUS.md](PROJECT_STATUS.md) for live progress tracking.
 
 ## Planned Architecture
