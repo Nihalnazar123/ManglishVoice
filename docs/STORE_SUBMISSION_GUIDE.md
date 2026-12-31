@@ -26,7 +26,7 @@ Use this guide to publish **Manglish Voice** on free Android app stores and dist
 
 ## 1. IzzyOnDroid (Fastest free open-source store)
 1. Ensure this branch (`LICENSE` + `fastlane/metadata/android/en-US/`) is merged into `main`.
-2. Open a new issue at **https://gitlab.com/IzzyOnDroid/repo/-/issues/new** using the template below:
+2. Open a new issue at **https://codeberg.org/IzzyOnDroid/repodata/issues** (verified active — click **New Issue** after signing in to Codeberg) using the template below:
 
 ```markdown
 - [x] The app is available under an OSI-approved open-source license (Apache-2.0).
