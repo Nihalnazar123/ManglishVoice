@@ -91,6 +91,8 @@ object TinyAsrJsonParser {
             sb.append(token)
         }
         return sb.toString()
+            .replace(Regex("([.?!])'+$"), "$1")
+            .trim()
     }
 
     private fun isClosingPunctuation(token: String): Boolean {
