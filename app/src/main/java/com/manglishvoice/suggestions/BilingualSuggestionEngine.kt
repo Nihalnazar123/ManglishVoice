@@ -11,7 +11,8 @@ class BilingualSuggestionEngine(
     private val manglishWords: List<String> = BilingualDictionary.MANGLISH_WORDS,
     private val variantGroups: List<List<String>> = BilingualDictionary.MANGLISH_VARIANT_GROUPS,
     private val nextWordBigrams: Map<String, List<Pair<String, SuggestionLanguage>>> =
-        BilingualDictionary.NEXT_WORD_BIGRAMS
+        BilingualDictionary.NEXT_WORD_BIGRAMS,
+    private val personalWordsProvider: () -> Set<String> = { emptySet() }
 ) : SuggestionProvider {
 
     private val variantLookup: Map<String, List<String>> = buildVariantLookup(variantGroups)
@@ -63,8 +64,20 @@ class BilingualSuggestionEngine(
                 )
             }
 
+        val personalMatches = personalWordsProvider()
+            .filter { it.lowercase().startsWith(lower) }
+            .sortedBy { it.length }
+            .map { word ->
+                SuggestionCandidate(
+                    text = applyCase(word, keepLeadingUpper),
+                    language = SuggestionLanguage.UNKNOWN,
+                    source = SuggestionSource.EXACT,
+                    score = if (word.lowercase() == lower) 105 else 95
+                )
+            }
+
         val combined = interleaveBalanced(
-            manglish = (variantMatches + manglishMatches).dedupeByLower(),
+            manglish = (personalMatches + variantMatches + manglishMatches).dedupeByLower(),
             english = englishMatches.dedupeByLower(),
             maxResults = maxResults
         )

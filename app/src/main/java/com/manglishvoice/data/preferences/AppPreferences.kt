@@ -5,6 +5,15 @@ import android.content.SharedPreferences
 import com.manglishvoice.speech.RecognitionMode
 
 /**
+ * User-selectable vertical size preset for the keyboard keys.
+ */
+enum class KeyboardHeight(val keyRowDp: Int) {
+    COMPACT(42),
+    STANDARD(48),
+    TALL(56)
+}
+
+/**
  * Lightweight persistent preferences shared between the companion app ([com.manglishvoice.MainActivity])
  * and the system keyboard service ([com.manglishvoice.keyboard.ManglishInputMethod]).
  */
@@ -52,6 +61,70 @@ class AppPreferences(context: Context) {
         prefs.edit().putBoolean(KEY_DOUBLE_SPACE_PERIOD, enabled).apply()
     }
 
+    fun isHapticFeedbackEnabled(): Boolean =
+        prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
+
+    fun setHapticFeedbackEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_HAPTIC_FEEDBACK, enabled).apply()
+    }
+
+    fun isKeypressSoundEnabled(): Boolean =
+        prefs.getBoolean(KEY_KEYPRESS_SOUND, false)
+
+    fun setKeypressSoundEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_KEYPRESS_SOUND, enabled).apply()
+    }
+
+    fun getRecentEmojis(): List<String> {
+        val raw = prefs.getString(KEY_RECENT_EMOJIS, "").orEmpty()
+        if (raw.isBlank()) return emptyList()
+        return raw.split(LIST_SEPARATOR).filter { it.isNotEmpty() }
+    }
+
+    fun recordRecentEmoji(emoji: String, maxCount: Int = MAX_RECENT_EMOJIS) {
+        if (emoji.isBlank()) return
+        val updated = (listOf(emoji) + getRecentEmojis().filter { it != emoji }).take(maxCount)
+        prefs.edit().putString(KEY_RECENT_EMOJIS, updated.joinToString(LIST_SEPARATOR)).apply()
+    }
+
+    fun getPersonalDictionary(): Set<String> {
+        return prefs.getStringSet(KEY_PERSONAL_DICTIONARY, emptySet())
+            ?.toSortedSet(String.CASE_INSENSITIVE_ORDER)
+            ?: emptySet()
+    }
+
+    fun addPersonalWord(word: String): Boolean {
+        val trimmed = word.trim()
+        if (trimmed.isEmpty() || trimmed.length > MAX_PERSONAL_WORD_LEN) return false
+        val current = getPersonalDictionary().toMutableSet()
+        if (current.any { it.equals(trimmed, ignoreCase = true) }) return false
+        current.add(trimmed)
+        prefs.edit().putStringSet(KEY_PERSONAL_DICTIONARY, current).apply()
+        return true
+    }
+
+    fun removePersonalWord(word: String) {
+        val current = getPersonalDictionary().toMutableSet()
+        current.removeAll { it.equals(word.trim(), ignoreCase = true) }
+        prefs.edit().putStringSet(KEY_PERSONAL_DICTIONARY, current).apply()
+    }
+
+    fun isNumberRowEnabled(): Boolean =
+        prefs.getBoolean(KEY_NUMBER_ROW, false)
+
+    fun setNumberRowEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_NUMBER_ROW, enabled).apply()
+    }
+
+    fun getKeyboardHeight(): KeyboardHeight {
+        val stored = prefs.getString(KEY_KEYBOARD_HEIGHT, KeyboardHeight.STANDARD.name)
+        return KeyboardHeight.entries.firstOrNull { it.name == stored } ?: KeyboardHeight.STANDARD
+    }
+
+    fun setKeyboardHeight(height: KeyboardHeight) {
+        prefs.edit().putString(KEY_KEYBOARD_HEIGHT, height.name).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "manglish_voice_prefs"
         private const val KEY_AUTO_CORRECTION = "auto_correction_enabled"
@@ -59,5 +132,14 @@ class AppPreferences(context: Context) {
         private const val KEY_HISTORY_ENABLED = "history_enabled"
         private const val KEY_SUGGESTIONS_ENABLED = "suggestions_enabled"
         private const val KEY_DOUBLE_SPACE_PERIOD = "double_space_period_enabled"
+        private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback_enabled"
+        private const val KEY_KEYPRESS_SOUND = "keypress_sound_enabled"
+        private const val KEY_NUMBER_ROW = "number_row_enabled"
+        private const val KEY_KEYBOARD_HEIGHT = "keyboard_height"
+        private const val KEY_RECENT_EMOJIS = "recent_emojis"
+        private const val KEY_PERSONAL_DICTIONARY = "personal_dictionary"
+        private const val LIST_SEPARATOR = "\u001F"
+        private const val MAX_RECENT_EMOJIS = 24
+        private const val MAX_PERSONAL_WORD_LEN = 40
     }
 }

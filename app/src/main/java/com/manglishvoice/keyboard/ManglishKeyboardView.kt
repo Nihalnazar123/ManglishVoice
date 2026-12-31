@@ -8,17 +8,20 @@ import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.manglishvoice.R
+import com.manglishvoice.data.preferences.KeyboardHeight
 import com.manglishvoice.suggestions.SuggestionCandidate
 import com.manglishvoice.suggestions.SuggestionLanguage
 
@@ -44,11 +47,19 @@ class ManglishKeyboardView(
     private val onMicClick: () -> Unit,
     private val onCancelVoiceClick: () -> Unit = {},
     private val onSuggestionClick: (SuggestionCandidate) -> Unit = {},
-    private val onSpaceClick: () -> Unit = { onKeyText(" ") }
+    private val onSpaceClick: () -> Unit = { onKeyText(" ") },
+    private val onEmojiClick: (String) -> Unit = { onKeyText(it) },
+    private val recentEmojisProvider: () -> List<String> = { emptyList() },
+    private val onKeyFeedback: () -> Unit = {},
+    private val onCursorMove: (Int) -> Unit = {}
 ) : LinearLayout(context) {
 
     private var state = KeyboardState()
     private var currentEditorAction: EditorAction = EditorAction.NONE
+    private var isEmojiPickerOpen: Boolean = false
+    private var selectedEmojiCategory: EmojiCategory = EmojiCategory.SMILEYS
+    private var showNumberRow: Boolean = false
+    private var keyboardHeight: KeyboardHeight = KeyboardHeight.STANDARD
     private val mainHandler = Handler(Looper.getMainLooper())
     private var statusView: TextView? = null
     private var suggestionScroll: HorizontalScrollView? = null
@@ -204,9 +215,11 @@ class ManglishKeyboardView(
      * Resets the layout to QWERTY and applies initial capitalization without disrupting voice UI.
      */
     fun resetToAlpha(shouldCapitalize: Boolean) {
+        val wasEmoji = isEmojiPickerOpen
+        isEmojiPickerOpen = false
         val updated = state.resetToAlpha(shouldCapitalize)
-        if (updated != state) {
-            val modeChanged = updated.mode != state.mode
+        if (wasEmoji || updated != state) {
+            val modeChanged = wasEmoji || updated.mode != state.mode
             state = updated
             if (modeChanged) renderKeys() else updateShiftVisuals()
         }
@@ -220,6 +233,26 @@ class ManglishKeyboardView(
         if (updated != state) {
             state = updated
             updateShiftVisuals()
+        }
+    }
+
+    /**
+     * Enables or hides the permanent 1–0 number row above QWERTY.
+     */
+    fun setNumberRowEnabled(enabled: Boolean) {
+        if (showNumberRow != enabled) {
+            showNumberRow = enabled
+            renderKeys()
+        }
+    }
+
+    /**
+     * Scales key row height immediately according to the user's selected preset.
+     */
+    fun setKeyboardHeight(height: KeyboardHeight) {
+        if (keyboardHeight != height) {
+            keyboardHeight = height
+            renderKeys()
         }
     }
 
@@ -380,7 +413,17 @@ class ManglishKeyboardView(
         shiftButton = null
         modeButton = null
 
+        if (isEmojiPickerOpen) {
+            renderEmojiPicker()
+            return
+        }
+
         val (row1Keys, row2Keys, row3Keys) = state.currentRows()
+
+        // Optional permanent number row on ALPHA layout
+        if (state.mode == KeyboardMode.ALPHA && showNumberRow) {
+            keysContainer.addView(buildNumberRow())
+        }
 
         // Row 1
         keysContainer.addView(buildCharacterRow(row1Keys, sidePaddingDp = 0))
@@ -478,17 +521,23 @@ class ManglishKeyboardView(
 
         row4.addView(
             buildTextKey(
-                label = context.getString(R.string.kb_key_space),
-                weight = 4f,
-                isSpecial = false,
-                textSizeSp = 12f
+                label = context.getString(R.string.kb_key_emoji),
+                weight = 1f,
+                isSpecial = true,
+                textSizeSp = 17f
             ) {
-                onSpaceClick()
+                isEmojiPickerOpen = true
+                val recents = recentEmojisProvider()
+                if (selectedEmojiCategory == EmojiCategory.RECENT && recents.isEmpty()) {
+                    selectedEmojiCategory = EmojiCategory.SMILEYS
+                }
+                renderKeys()
             }.apply {
-                contentDescription = context.getString(R.string.kb_cd_space)
-                setTextColor(ContextCompat.getColor(context, R.color.kb_status_text))
+                contentDescription = context.getString(R.string.kb_cd_emoji)
             }
         )
+
+        row4.addView(buildSpacebarKey(weight = 3.5f))
 
         row4.addView(buildTextKey(label = ".", weight = 1f, isSpecial = true) {
             onKeyText(".")
@@ -498,6 +547,87 @@ class ManglishKeyboardView(
 
         keysContainer.addView(row4)
         updateShiftVisuals()
+    }
+
+    private fun buildNumberRow(): LinearLayout {
+        val row = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                dp((keyboardHeight.keyRowDp - 6).coerceAtLeast(36))
+            ).apply {
+                topMargin = dp(2)
+                bottomMargin = dp(2)
+            }
+        }
+        KeyboardLayout.SYMBOLS_ROW_1.forEach { digit ->
+            row.addView(
+                buildTextKey(
+                    label = digit,
+                    weight = 1f,
+                    isSpecial = true,
+                    textSizeSp = 15f
+                ) {
+                    onKeyText(digit)
+                }
+            )
+        }
+        return row
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun buildSpacebarKey(weight: Float): TextView {
+        val stepPx = dp(18).coerceAtLeast(1)
+        var startX = 0f
+        var lastStep = 0
+        var dragged = false
+        return TextView(context).apply {
+            text = context.getString(R.string.kb_key_space)
+            gravity = Gravity.CENTER
+            contentDescription = context.getString(R.string.kb_cd_space)
+            setTextColor(ContextCompat.getColor(context, R.color.kb_status_text))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_bg)
+            isClickable = true
+            isFocusable = true
+            layoutParams = keyLayoutParams(weight)
+            setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        view.isPressed = true
+                        startX = event.x
+                        lastStep = 0
+                        dragged = false
+                        true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val deltaX = event.x - startX
+                        val step = (deltaX / stepPx).toInt()
+                        if (step != lastStep) {
+                            val diff = step - lastStep
+                            lastStep = step
+                            dragged = true
+                            onCursorMove(diff)
+                        }
+                        true
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        view.isPressed = false
+                        if (!dragged) {
+                            onKeyFeedback()
+                            onSpaceClick()
+                        }
+                        true
+                    }
+                    MotionEvent.ACTION_CANCEL -> {
+                        view.isPressed = false
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
     }
 
     private fun buildEnterActionKey(): View {
@@ -604,6 +734,141 @@ class ManglishKeyboardView(
         }
     }
 
+    private fun renderEmojiPicker() {
+        // Category tab strip
+        val tabsScroll = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(36))
+        }
+        val tabsRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), 0, dp(4), 0)
+        }
+        EmojiCategory.entries.forEach { category ->
+            val selected = category == selectedEmojiCategory
+            val tab = TextView(context).apply {
+                text = category.label
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                typeface = Typeface.create(
+                    Typeface.DEFAULT,
+                    if (selected) Typeface.BOLD else Typeface.NORMAL
+                )
+                setTextColor(
+                    ContextCompat.getColor(
+                        context,
+                        if (selected) R.color.kb_on_accent else R.color.kb_status_text
+                    )
+                )
+                background = ContextCompat.getDrawable(
+                    context,
+                    if (selected) R.drawable.keyboard_key_mic_bg else R.drawable.keyboard_key_special_bg
+                )
+                setPadding(dp(10), dp(4), dp(10), dp(4))
+                isClickable = true
+                isFocusable = true
+                layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, dp(28)).apply {
+                    marginEnd = dp(4)
+                }
+                setOnClickListener {
+                    onKeyFeedback()
+                    selectedEmojiCategory = category
+                    renderKeys()
+                }
+            }
+            tabsRow.addView(tab)
+        }
+        tabsScroll.addView(tabsRow)
+        keysContainer.addView(tabsScroll)
+
+        // Scrollable 7-column emoji grid sized to match normal keyboard height (~144dp).
+        val gridScroll = ScrollView(context).apply {
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(138)).apply {
+                topMargin = dp(4)
+            }
+        }
+        val grid = LinearLayout(context).apply {
+            orientation = VERTICAL
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+        }
+        val emojis = EmojiCatalog.emojisFor(selectedEmojiCategory, recentEmojisProvider())
+        if (emojis.isEmpty()) {
+            val empty = TextView(context).apply {
+                text = context.getString(R.string.kb_emoji_empty_recent)
+                gravity = Gravity.CENTER
+                setTextColor(ContextCompat.getColor(context, R.color.kb_status_text))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(120))
+            }
+            grid.addView(empty)
+        } else {
+            emojis.chunked(EMOJI_COLUMNS).forEach { chunk ->
+                val row = LinearLayout(context).apply {
+                    orientation = HORIZONTAL
+                    layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(44))
+                }
+                chunk.forEach { emoji ->
+                    val cell = TextView(context).apply {
+                        text = emoji
+                        gravity = Gravity.CENTER
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+                        isClickable = true
+                        isFocusable = true
+                        layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
+                        setOnClickListener {
+                            onKeyFeedback()
+                            onEmojiClick(emoji)
+                        }
+                    }
+                    row.addView(cell)
+                }
+                repeat(EMOJI_COLUMNS - chunk.size) {
+                    row.addView(View(context).apply {
+                        layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
+                    })
+                }
+                grid.addView(row)
+            }
+        }
+        gridScroll.addView(grid)
+        keysContainer.addView(gridScroll)
+
+        // Bottom bar: ABC + Space + Backspace
+        val bottomRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = rowLayoutParams()
+        }
+        bottomRow.addView(
+            buildTextKey(
+                label = context.getString(R.string.kb_key_alpha),
+                weight = 1.5f,
+                isSpecial = true,
+                textSizeSp = 13f
+            ) {
+                isEmojiPickerOpen = false
+                renderKeys()
+            }.apply {
+                contentDescription = context.getString(R.string.kb_cd_alpha)
+            }
+        )
+        bottomRow.addView(
+            buildTextKey(
+                label = context.getString(R.string.kb_key_space),
+                weight = 4f,
+                isSpecial = false,
+                textSizeSp = 12f
+            ) {
+                onSpaceClick()
+            }.apply {
+                contentDescription = context.getString(R.string.kb_cd_space)
+                setTextColor(ContextCompat.getColor(context, R.color.kb_status_text))
+            }
+        )
+        bottomRow.addView(buildBackspaceKey(weight = 1.5f))
+        keysContainer.addView(bottomRow)
+    }
+
     private fun buildTextKey(
         label: String,
         weight: Float,
@@ -623,7 +888,10 @@ class ManglishKeyboardView(
             isClickable = true
             isFocusable = true
             layoutParams = keyLayoutParams(weight)
-            setOnClickListener { onClick() }
+            setOnClickListener {
+                onKeyFeedback()
+                onClick()
+            }
         }
     }
 
@@ -651,7 +919,10 @@ class ManglishKeyboardView(
             isClickable = true
             isFocusable = true
             layoutParams = keyLayoutParams(weight)
-            setOnClickListener { onClick() }
+            setOnClickListener {
+                onKeyFeedback()
+                onClick()
+            }
         }
     }
 
@@ -672,6 +943,7 @@ class ManglishKeyboardView(
                 when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
                         view.isPressed = true
+                        onKeyFeedback()
                         onBackspace()
                         isBackspaceHeld = true
                         mainHandler.removeCallbacks(backspaceRepeatRunnable)
@@ -695,7 +967,7 @@ class ManglishKeyboardView(
     }
 
     private fun rowLayoutParams(): LayoutParams {
-        return LayoutParams(LayoutParams.MATCH_PARENT, dp(48)).apply {
+        return LayoutParams(LayoutParams.MATCH_PARENT, dp(keyboardHeight.keyRowDp)).apply {
             topMargin = dp(4)
             bottomMargin = dp(2)
         }
@@ -724,5 +996,6 @@ class ManglishKeyboardView(
     companion object {
         private const val BACKSPACE_REPEAT_DELAY_MS = 450L
         private const val BACKSPACE_REPEAT_INTERVAL_MS = 65L
+        private const val EMOJI_COLUMNS = 7
     }
 }

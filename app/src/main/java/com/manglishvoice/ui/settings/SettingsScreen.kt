@@ -16,14 +16,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -43,6 +46,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.manglishvoice.AppConfig
 import com.manglishvoice.R
+import com.manglishvoice.data.preferences.KeyboardHeight
 import com.manglishvoice.domain.model.SetupStatus
 import com.manglishvoice.speech.OfflineModelState
 import com.manglishvoice.speech.RecognitionMode
@@ -60,12 +64,23 @@ fun SettingsScreen(
     appVersion: String,
     suggestionsEnabled: Boolean,
     doubleSpacePeriodEnabled: Boolean,
+    hapticFeedbackEnabled: Boolean,
+    keypressSoundEnabled: Boolean,
+    numberRowEnabled: Boolean,
+    keyboardHeight: KeyboardHeight,
+    personalWords: List<String>,
     autoCorrectionEnabled: Boolean,
     recognitionMode: RecognitionMode,
     offlineModelState: OfflineModelState,
     historyEnabled: Boolean,
     onSuggestionsEnabledChanged: (Boolean) -> Unit,
     onDoubleSpacePeriodChanged: (Boolean) -> Unit,
+    onHapticFeedbackChanged: (Boolean) -> Unit,
+    onKeypressSoundChanged: (Boolean) -> Unit,
+    onNumberRowChanged: (Boolean) -> Unit,
+    onKeyboardHeightChanged: (KeyboardHeight) -> Unit,
+    onAddPersonalWord: (String) -> Unit,
+    onRemovePersonalWord: (String) -> Unit,
     onAutoCorrectionChanged: (Boolean) -> Unit,
     onRecognitionModeChanged: (RecognitionMode) -> Unit,
     onDownloadOfflineModel: () -> Unit,
@@ -77,6 +92,8 @@ fun SettingsScreen(
 ) {
     var showModeDialog by remember { mutableStateOf(false) }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
+    var showPersonalDictDialog by remember { mutableStateOf(false) }
+    var showHeightDialog by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -152,6 +169,64 @@ fun SettingsScreen(
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 LiveSwitchRow(
+                    title = stringResource(R.string.settings_haptic_title),
+                    description = stringResource(R.string.settings_haptic_desc),
+                    checked = hapticFeedbackEnabled,
+                    onCheckedChange = onHapticFeedbackChanged
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                LiveSwitchRow(
+                    title = stringResource(R.string.settings_sound_title),
+                    description = stringResource(R.string.settings_sound_desc),
+                    checked = keypressSoundEnabled,
+                    onCheckedChange = onKeypressSoundChanged
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                LiveSwitchRow(
+                    title = stringResource(R.string.settings_number_row_title),
+                    description = stringResource(R.string.settings_number_row_desc),
+                    checked = numberRowEnabled,
+                    onCheckedChange = onNumberRowChanged
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                LiveModeRow(
+                    title = stringResource(R.string.settings_height_title),
+                    description = "${keyboardHeight.keyRowDp}dp key height",
+                    selectedLabel = stringResource(keyboardHeight.labelRes()),
+                    onClick = { showHeightDialog = true }
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showPersonalDictDialog = true }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_personal_dict_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.settings_personal_dict_desc,
+                                personalWords.size
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = stringResource(R.string.settings_personal_dict_title),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                LiveSwitchRow(
                     title = stringResource(R.string.settings_correction_title),
                     description = stringResource(R.string.settings_correction_desc),
                     checked = autoCorrectionEnabled,
@@ -187,6 +262,56 @@ fun SettingsScreen(
                     showModeDialog = false
                 },
                 onDismiss = { showModeDialog = false }
+            )
+        }
+
+        if (showPersonalDictDialog) {
+            PersonalDictionaryDialog(
+                words = personalWords,
+                onAddWord = onAddPersonalWord,
+                onRemoveWord = onRemovePersonalWord,
+                onDismiss = { showPersonalDictDialog = false }
+            )
+        }
+
+        if (showHeightDialog) {
+            AlertDialog(
+                onDismissRequest = { showHeightDialog = false },
+                title = { Text(stringResource(R.string.settings_height_title)) },
+                text = {
+                    Column {
+                        KeyboardHeight.entries.forEach { preset ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        onKeyboardHeightChanged(preset)
+                                        showHeightDialog = false
+                                    }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = preset == keyboardHeight,
+                                    onClick = {
+                                        onKeyboardHeightChanged(preset)
+                                        showHeightDialog = false
+                                    }
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "${stringResource(preset.labelRes())} (${preset.keyRowDp}dp)",
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showHeightDialog = false }) {
+                        Text(stringResource(R.string.settings_dialog_close))
+                    }
+                }
             )
         }
 
@@ -609,21 +734,118 @@ private fun OfflineModelRow(
     }
 }
 
+@Composable
+private fun PersonalDictionaryDialog(
+    words: List<String>,
+    onAddWord: (String) -> Unit,
+    onRemoveWord: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var draft by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_personal_dict_title)) },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    singleLine = true,
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.settings_personal_dict_hint),
+                            maxLines = 1
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                if (words.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.settings_personal_dict_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    words.take(12).forEach { word ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = word,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = { onRemoveWord(word) }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Delete,
+                                    contentDescription = stringResource(
+                                        R.string.settings_personal_dict_remove,
+                                        word
+                                    ),
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.settings_dialog_close))
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = draft.trim().isNotEmpty(),
+                onClick = {
+                    val trimmed = draft.trim()
+                    if (trimmed.isNotEmpty()) {
+                        onAddWord(trimmed)
+                        draft = ""
+                    }
+                }
+            ) {
+                Text(stringResource(R.string.settings_personal_dict_add))
+            }
+        }
+    )
+}
+
+private fun KeyboardHeight.labelRes(): Int = when (this) {
+    KeyboardHeight.COMPACT -> R.string.settings_height_compact
+    KeyboardHeight.STANDARD -> R.string.settings_height_standard
+    KeyboardHeight.TALL -> R.string.settings_height_tall
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun SettingsScreenPreview() {
     ManglishVoiceTheme {
         SettingsScreen(
             setupStatus = SetupStatus(isMicPermissionGranted = true),
-            appVersion = "0.2.0",
+            appVersion = "0.3.0",
             suggestionsEnabled = true,
             doubleSpacePeriodEnabled = true,
+            hapticFeedbackEnabled = true,
+            keypressSoundEnabled = false,
+            numberRowEnabled = false,
+            keyboardHeight = KeyboardHeight.STANDARD,
+            personalWords = listOf("Kozhikode", "Eda"),
             autoCorrectionEnabled = true,
             recognitionMode = RecognitionMode.AUTO,
             offlineModelState = OfflineModelState.NotInstalled,
             historyEnabled = true,
             onSuggestionsEnabledChanged = {},
             onDoubleSpacePeriodChanged = {},
+            onHapticFeedbackChanged = {},
+            onKeypressSoundChanged = {},
+            onNumberRowChanged = {},
+            onKeyboardHeightChanged = {},
+            onAddPersonalWord = {},
+            onRemovePersonalWord = {},
             onAutoCorrectionChanged = {},
             onRecognitionModeChanged = {},
             onDownloadOfflineModel = {},
