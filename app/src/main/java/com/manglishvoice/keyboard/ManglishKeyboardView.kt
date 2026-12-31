@@ -72,6 +72,13 @@ class ManglishKeyboardView(
     private var currentSuggestions: List<SuggestionCandidate> = emptyList()
     private var isShowingTemporaryStatus: Boolean = false
     private val keysContainer: LinearLayout
+    private val toolbarView: LinearLayout
+    private val voicePanelView: LinearLayout
+    private var voiceLangView: TextView? = null
+    private var voiceStatusView: TextView? = null
+    private var voiceActionButton: LinearLayout? = null
+    private var voiceActionIcon: ImageView? = null
+    private var voiceWaveformView: VoiceWaveformView? = null
     private val letterButtons = mutableListOf<TextView>()
     private var shiftButton: ImageView? = null
     private var modeButton: TextView? = null
@@ -108,7 +115,9 @@ class ManglishKeyboardView(
             override fun onViewDetachedFromWindow(v: View) = Unit
         })
 
-        addView(buildToolbar())
+        val toolbar = buildToolbar()
+        toolbarView = toolbar
+        addView(toolbar)
 
         keysContainer = LinearLayout(context).apply {
             orientation = VERTICAL
@@ -116,6 +125,9 @@ class ManglishKeyboardView(
             setPadding(dp(4), dp(6), dp(4), 0)
         }
         addView(keysContainer)
+
+        voicePanelView = buildVoiceRecordingPanel()
+        addView(voicePanelView)
 
         renderKeys()
     }
@@ -125,6 +137,16 @@ class ManglishKeyboardView(
         statusView?.text = message
         statusView?.visibility = VISIBLE
         suggestionScroll?.visibility = GONE
+        if (voiceButtonState != VoiceButtonState.IDLE) {
+            voiceStatusView?.text = message
+        }
+    }
+
+    /**
+     * Feeds a normalized live microphone amplitude (`0f..1f`) into the dotted-matrix waveform.
+     */
+    fun setVoiceAudioLevel(level: Float) {
+        voiceWaveformView?.setAudioLevel(level)
     }
 
     fun resetStatusMessage() {
@@ -281,6 +303,7 @@ class ManglishKeyboardView(
                 label.text = context.getString(R.string.kb_mic_label)
                 mic.contentDescription = context.getString(R.string.kb_cd_mic)
                 cancel?.visibility = GONE
+                showNormalKeyboardArea()
             }
             VoiceButtonState.LISTENING -> {
                 mic.isEnabled = true
@@ -290,6 +313,7 @@ class ManglishKeyboardView(
                 label.text = context.getString(R.string.kb_stop_label)
                 mic.contentDescription = context.getString(R.string.kb_cd_stop)
                 cancel?.visibility = VISIBLE
+                showVoiceRecordingPanel(isProcessing = false)
             }
             VoiceButtonState.PROCESSING -> {
                 mic.isEnabled = false
@@ -299,13 +323,173 @@ class ManglishKeyboardView(
                 label.text = context.getString(R.string.kb_processing_label)
                 mic.contentDescription = context.getString(R.string.kb_cd_processing)
                 cancel?.visibility = GONE
+                showVoiceRecordingPanel(isProcessing = true)
             }
         }
         renderToolbarContent()
     }
 
+    private fun showNormalKeyboardArea() {
+        voiceWaveformView?.setMode(VoiceWaveformView.Mode.IDLE)
+        voicePanelView.visibility = GONE
+        setBackgroundColor(ContextCompat.getColor(context, R.color.kb_background))
+        toolbarView.visibility = VISIBLE
+        keysContainer.visibility = VISIBLE
+    }
+
+    private fun showVoiceRecordingPanel(isProcessing: Boolean) {
+        // Lock the voice panel height to match the normal keyboard so the host app never jumps.
+        if (voicePanelView.visibility != VISIBLE) {
+            val currentContentHeight = toolbarView.height + keysContainer.height
+            val targetHeight = if (currentContentHeight > 0) currentContentHeight else dp(256)
+            voicePanelView.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, targetHeight)
+        }
+        setBackgroundColor(ContextCompat.getColor(context, R.color.kb_voice_panel_bg))
+        toolbarView.visibility = GONE
+        keysContainer.visibility = GONE
+        voicePanelView.visibility = VISIBLE
+
+        val actionBtn = voiceActionButton
+        val actionIcon = voiceActionIcon
+        if (isProcessing) {
+            voiceLangView?.alpha = 0.5f
+            voiceStatusView?.text = context.getString(R.string.kb_speech_processing)
+            actionBtn?.isEnabled = false
+            actionBtn?.isClickable = false
+            actionBtn?.background = ContextCompat.getDrawable(
+                context,
+                R.drawable.keyboard_voice_processing_bg
+            )
+            actionBtn?.contentDescription = context.getString(R.string.kb_cd_processing)
+            actionIcon?.setImageResource(R.drawable.ic_mic)
+            actionIcon?.imageTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(context, R.color.kb_voice_processing_icon)
+            )
+            voiceWaveformView?.setMode(VoiceWaveformView.Mode.PROCESSING)
+        } else {
+            voiceLangView?.alpha = 1f
+            voiceStatusView?.text = context.getString(R.string.kb_speech_listening)
+            actionBtn?.isEnabled = true
+            actionBtn?.isClickable = true
+            actionBtn?.background = ContextCompat.getDrawable(
+                context,
+                R.drawable.keyboard_voice_stop_bg
+            )
+            actionBtn?.contentDescription = context.getString(R.string.kb_cd_stop)
+            actionIcon?.setImageResource(R.drawable.ic_stop_square)
+            actionIcon?.imageTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(context, R.color.kb_on_accent)
+            )
+            voiceWaveformView?.setMode(VoiceWaveformView.Mode.LISTENING)
+        }
+    }
+
+    private fun buildVoiceRecordingPanel(): LinearLayout {
+        val panel = LinearLayout(context).apply {
+            orientation = VERTICAL
+            visibility = GONE
+            setBackgroundColor(ContextCompat.getColor(context, R.color.kb_voice_panel_bg))
+            setPadding(dp(16), dp(14), dp(16), dp(16))
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(256))
+        }
+
+        // Top control row: circular Cancel (X) · Malayalam (ml-IN) · rounded Stop/Processing pill
+        val topRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(44))
+        }
+
+        val cancelCircle = ImageView(context).apply {
+            setImageResource(R.drawable.ic_close_x)
+            scaleType = ImageView.ScaleType.CENTER
+            imageTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(context, R.color.kb_voice_cancel_icon)
+            )
+            background = ContextCompat.getDrawable(context, R.drawable.keyboard_voice_cancel_bg)
+            isClickable = true
+            isFocusable = true
+            contentDescription = context.getString(R.string.kb_cd_cancel)
+            elevation = dp(1).toFloat()
+            layoutParams = LayoutParams(dp(40), dp(40))
+            setOnClickListener {
+                onKeyFeedback()
+                onCancelVoiceClick()
+            }
+        }
+        topRow.addView(cancelCircle)
+
+        val langLabel = TextView(context).apply {
+            text = context.getString(R.string.kb_voice_lang_label)
+            gravity = Gravity.CENTER
+            setTextColor(ContextCompat.getColor(context, R.color.kb_key_text))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+            maxLines = 1
+            layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(20)
+            }
+        }
+        voiceLangView = langLabel
+        topRow.addView(langLabel)
+
+        val actionPill = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER
+            background = ContextCompat.getDrawable(context, R.drawable.keyboard_voice_stop_bg)
+            isClickable = true
+            isFocusable = true
+            contentDescription = context.getString(R.string.kb_cd_stop)
+            layoutParams = LayoutParams(dp(60), dp(40))
+            setOnClickListener {
+                onKeyFeedback()
+                onMicClick()
+            }
+        }
+        val actionIcon = ImageView(context).apply {
+            setImageResource(R.drawable.ic_stop_square)
+            imageTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(context, R.color.kb_on_accent)
+            )
+            layoutParams = LayoutParams(dp(18), dp(18))
+        }
+        actionPill.addView(actionIcon)
+        voiceActionButton = actionPill
+        voiceActionIcon = actionIcon
+        topRow.addView(actionPill)
+
+        panel.addView(topRow)
+
+        // Braided dotted-matrix audio visualizer driven by real mic amplitude
+        val wave = VoiceWaveformView(context).apply {
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply {
+                topMargin = dp(12)
+                bottomMargin = dp(8)
+            }
+        }
+        voiceWaveformView = wave
+        panel.addView(wave)
+
+        // Bottom centered status label (no timer, matching the reference video)
+        val statusLabel = TextView(context).apply {
+            text = context.getString(R.string.kb_speech_listening)
+            gravity = Gravity.CENTER
+            setTextColor(ContextCompat.getColor(context, R.color.kb_status_text))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            maxLines = 1
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(12)
+            }
+        }
+        voiceStatusView = statusLabel
+        panel.addView(statusLabel)
+
+        return panel
+    }
+
     fun release() {
         stopBackspaceRepeat()
+        voiceWaveformView?.setMode(VoiceWaveformView.Mode.IDLE)
         mainHandler.removeCallbacksAndMessages(null)
     }
 

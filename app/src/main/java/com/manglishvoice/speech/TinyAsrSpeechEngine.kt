@@ -26,7 +26,8 @@ class TinyAsrSpeechEngine(
     private val modelFile: File,
     private val vadFile: File,
     private val listener: SpeechEngineListener,
-    private val threads: Int = DEFAULT_THREADS
+    private val threads: Int = DEFAULT_THREADS,
+    private val onAudioLevel: (Float) -> Unit = {}
 ) : SpeechEngine {
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -176,6 +177,13 @@ class TinyAsrSpeechEngine(
                     return
                 }
                 if (read == 0) continue
+
+                val level = AudioLevelNormalizer.fromPcm16(pcm16, read)
+                mainHandler.post {
+                    if (sessionGuard.acceptPartial(generation)) {
+                        onAudioLevel(level)
+                    }
+                }
 
                 val count = PcmConverter.pcm16ToFloat(pcm16, read, pcmFloat)
                 val json = TinyAsrNative.sessionPush(sessionHandle, pcmFloat, count)

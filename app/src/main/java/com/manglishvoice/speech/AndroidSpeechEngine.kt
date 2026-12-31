@@ -24,7 +24,8 @@ import androidx.core.content.ContextCompat
  */
 class AndroidSpeechEngine(
     context: Context,
-    private val listener: SpeechEngineListener
+    private val listener: SpeechEngineListener,
+    private val onAudioLevel: (Float) -> Unit = {}
 ) : SpeechEngine {
 
     private val appContext = context.applicationContext
@@ -187,7 +188,11 @@ class AndroidSpeechEngine(
         instance.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) = Unit
             override fun onBeginningOfSpeech() = Unit
-            override fun onRmsChanged(rmsdB: Float) = Unit
+            override fun onRmsChanged(rmsdB: Float) {
+                if (sessionGuard.acceptPartial(generation)) {
+                    onAudioLevel(AudioLevelNormalizer.fromRmsDb(rmsdB))
+                }
+            }
             override fun onBufferReceived(buffer: ByteArray?) = Unit
 
             override fun onEndOfSpeech() {
