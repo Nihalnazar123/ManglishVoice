@@ -138,7 +138,81 @@ object EnglishCodeSwitchRestorer {
         "tekknoopaarkk" to "Technopark",
         "tekknoopark" to "Technopark",
         "saibarpaarkk" to "Cyberpark",
-        "saibarpark" to "Cyberpark"
+        "saibarpark" to "Cyberpark",
+        // Real-device spoken variants (v2)
+        "projaktu" to "project",
+        "projakt" to "project",
+        "proojaktu" to "project",
+        "kampleettu" to "complete",
+        "kampleett" to "complete",
+        "kamplitt" to "complete",
+        "apdeettu" to "update",
+        "apdeett" to "update",
+        "apdettu" to "update",
+        "koonphigreeshan" to "configuration",
+        "konphigreeshan" to "configuration",
+        "konphigareshan" to "configuration",
+        "koonfigareshan" to "configuration",
+        "cheenchu" to "change",
+        "cheench" to "change",
+        "chenj" to "change",
+        "cheenj" to "change",
+        "testtimgu" to "testing",
+        "testting" to "testing",
+        "testtimg" to "testing",
+        "aandu" to "and",
+        "oottoomeeshan" to "automation",
+        "oottoomeshan" to "automation",
+        "ottoomeshan" to "automation",
+        "ottomeeshan" to "automation",
+        "klayant" to "client",
+        "klayanteyoo" to "client-inu",
+        "klayantinu" to "client-inu",
+        "klayanttinu" to "client-inu",
+        "devalappeezhsu" to "developer",
+        "devalapparsu" to "developers",
+        "bagu" to "bug",
+        "baksu" to "bugs",
+        "phiksu" to "fix",
+        "phiks" to "fix",
+        "sheyar" to "share",
+        "rippoorttu" to "report",
+        "rippoortt" to "report",
+        "meyil" to "mail",
+        "aplikkeeshan" to "application",
+        "aaplikkeeshan" to "application",
+        "aplikeeshan" to "application",
+        "ooppan" to "open",
+        "oppan" to "open",
+        "nyoo" to "new",
+        "nyuu" to "new",
+        "ran" to "run",
+        "erar" to "error",
+        "eraru" to "error",
+        "prodakshan" to "production",
+        "rileesu" to "release",
+        "rilees" to "release",
+        "prippayar" to "prepare",
+        "kanakshan" to "connection",
+        "konekshan" to "connection",
+        "mood" to "mode",
+        "vooyisu" to "voice",
+        "vooyis" to "voice",
+        "reganishan" to "recognition",
+        "rekagnishan" to "recognition",
+        "kanveerttadu" to "converted",
+        "kanveertted" to "converted",
+        "teksttu" to "text",
+        "tekstt" to "text",
+        "dayarakttu" to "directly",
+        "dairekttu" to "direct",
+        "messeeju" to "message",
+        "messeej" to "message",
+        "books" to "box",
+        "booksu" to "box",
+        "insedu" to "insert",
+        "insertt" to "insert",
+        "inserttu" to "insert"
     )
 
     /**
@@ -158,6 +232,12 @@ object EnglishCodeSwitchRestorer {
         "branch", "commit", "merge", "deploy", "sprint", "review", "meeting", "deadline",
         "report", "ticket", "issue", "status", "client", "customer", "company", "office",
         "salary", "interview", "resume", "career", "work", "working", "team", "lead",
+        "configuration", "configure", "change", "complete", "completed", "pending", "approved",
+        "confirm", "confirmed", "finish", "finished", "submit", "build", "debug", "feature",
+        "production", "staging", "environment", "script", "query", "document", "format",
+        "browser", "window", "display", "connect", "disconnect", "refresh", "restart", "reset",
+        "uninstall", "loading", "coding", "checking", "running", "billing", "booking", "invoice",
+        "contact", "forward", "reply", "and",
         // Companies, tech parks, products & apps
         "Infopark", "Technopark", "Cyberpark", "Google", "Android", "WhatsApp", "Instagram",
         "Telegram", "YouTube", "Gmail", "Chrome", "GitHub", "Microsoft", "Apple", "Amazon",
@@ -181,7 +261,15 @@ object EnglishCodeSwitchRestorer {
      * Ordered longest-first so `-iloode` matches before `-il`.
      */
     private val CASE_SUFFIXES: List<String> = listOf(
-        "iloode", "ilninnum", "ilaanu", "aayittu", "kkum", "nte", "ode", "ile", "kku", "il", "nu"
+        "iloode", "ilninnum", "ilaanu", "aayittu", "aayaal", "kkum", "nte", "ode", "ile", "kku", "inu", "il", "nu"
+    )
+
+    /**
+     * Verbal/copula suffixes that speakers often fuse directly onto an English word with no space
+     * (e.g., `complete aayal` -> `kampleettaayaal`). Separated with a space instead of a hyphen.
+     */
+    private val FUSED_WORD_SUFFIXES: List<String> = listOf(
+        "aayaal", "aayittu", "aayi", "aanu"
     )
 
     private val SKELETON_INDEX: Map<String, String> by lazy {
@@ -228,7 +316,18 @@ object EnglishCodeSwitchRestorer {
             return preserveCase(token, canonical)
         }
 
-        // 2. Check English stem + Malayalam case suffix (e.g., "inphoobaarkkil" -> "Infopark-il").
+        // 2. Check fused English stem + Malayalam verbal suffix (e.g., "kampleettaayaal" -> "complete aayaal").
+        for (fused in FUSED_WORD_SUFFIXES) {
+            if (lower.length >= fused.length + 4 && lower.endsWith(fused)) {
+                val stem = lower.removeSuffix(fused)
+                val canonical = restoreStem(stem)
+                if (canonical != null) {
+                    return "${preserveCase(token, canonical)} $fused"
+                }
+            }
+        }
+
+        // 3. Check English stem + Malayalam case suffix (e.g., "inphoobaarkkil" -> "Infopark-il").
         for (suffix in CASE_SUFFIXES) {
             if (lower.length >= suffix.length + 4 && lower.endsWith(suffix)) {
                 val stem = lower.removeSuffix(suffix)
@@ -282,6 +381,11 @@ object EnglishCodeSwitchRestorer {
             .replace("g", "j")
             .replace("b", "p")
             .replace("d", "t")
+            // Malayalam anusvara (ം) before velar/bilabial often transliterates as "mj"/"mp" instead of "ng"/"np".
+            .replace("mj", "nj")
+            .replace("tion", "san")
+            .replace("shan", "san")
+            .replace("au", "o")
 
         // Collapse long vowels & semivowel glides commonly inserted in Malayalam script.
         s = s.replace(Regex("a+"), "a")

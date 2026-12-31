@@ -59,4 +59,40 @@ class EnglishCodeSwitchRestorerTest {
             result.manglishText
         )
     }
+
+    @Test
+    fun `restores additional real-device spoken code-switching examples`() {
+        assertEquals(
+            "project complete aayaal client-inu onnu update kodukkanam",
+            EnglishCodeSwitchRestorer.restore("projaktu kampleettaayaal klayanteyoo onnu apdeettu kodukkanam")
+        )
+        assertEquals(
+            "engineer ennu server configuration change cheyyum",
+            EnglishCodeSwitchRestorer.restore("engineer ennu server koonphigreeshan cheenchu cheyyum")
+        )
+        assertEquals(
+            "enikku software testing and automation randum ishtamaanu",
+            EnglishCodeSwitchRestorer.restore("enikku software testtimgu aandu oottoomeeshan randum ishtamaanu")
+        )
+        assertEquals(
+            "developer bug fix cheythittu New APK share cheythu",
+            EnglishCodeSwitchRestorer.restore("devalappeezhsu bagu phiksu cheythittu New APK sheyar cheythu")
+        )
+        assertEquals(
+            "njan client-inu testing report mail ayachu",
+            EnglishCodeSwitchRestorer.restore("njan client-inu testing rippoorttu meyil ayachu")
+        )
+        assertEquals(
+            "application open cheyyumpool login screen-il error varunnu",
+            EnglishCodeSwitchRestorer.restore("aplikkeeshan ooppan cheyyumpool login screen-il error varunnu")
+        )
+        assertEquals(
+            "voice recognition kazhinjittu converted text directly message in box-il insert cheyyaam.",
+            EnglishCodeSwitchRestorer.restore("vooyisu reganishan kazhinjittu kanveerttadu teksttu dayarakttu messeeju in booksil insedu cheyyaam.")
+        )
+        assertEquals(
+            "internet connection illenkil application offline mode-il work cheyyanam.",
+            EnglishCodeSwitchRestorer.restore("internet kanakshan illenkil aaplikkeeshan offline moodil work cheyyanam.")
+        )
+    }
 }

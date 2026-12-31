@@ -61,5 +61,6 @@ class TinyAsrJsonParserTest {
         assertEquals("നാളെ ഞാൻ വരും.", TinyAsrJsonParser.joinWords(listOf("നാളെ", " ", "ഞാൻ", "വരും", ".")))
         assertEquals("", TinyAsrJsonParser.joinWords(emptyList()))
         assertEquals("നമസ്കാരം!", TinyAsrJsonParser.joinWords(listOf("നമസ്കാരം", "!")))
+        assertEquals("നമസ്കാരം.", TinyAsrJsonParser.joinWords(listOf("നമസ്കാരം.'")))
     }
 }
