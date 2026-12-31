@@ -3,10 +3,47 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Main speech bubble (clean rounded silhouette strictly inside 66x66 safe zone) -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,30c-4.97,0 -9,4.03 -9,9v15c0,4.97 4.03,9 9,9s9,-4.03 9,-9V39c0,-4.97 -4.03,-9 -9,-9z" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34,26 L74,26 C79.5,26 84,30.5 84,36 L84,61 C84,66.5 79.5,71 74,71 L46,71 L32,81.5 C30.6,82.5 28.8,81.5 28.8,79.8 L28.8,70.5 C26,68.6 24,65 24,61 L24,36 C24,30.5 28.5,26 34,26 Z" />
+
+    <!-- Primary microphone capsule (deep teal rounded pill) -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M71,54h-4c0,7.18 -5.82,13 -13,13s-13,-5.82 -13,-13h-4c0,8.74 6.6,15.96 15,16.89V78h4v-7.11C64.4,69.96 71,62.74 71,54z" />
+        android:fillColor="#FF0F766E"
+        android:pathData="M54,34 C57.3,34 60,36.7 60,40 L60,50 C60,53.3 57.3,56 54,56 C50.7,56 48,53.3 48,50 L48,40 C48,36.7 50.7,34 54,34 Z" />
+
+    <!-- Microphone cradle arc and stand -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF0F766E"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M43,49 C43,55.1 47.9,60 54,60 C60.1,60 65,55.1 65,49" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF0F766E"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M54,60 L54,65" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF0F766E"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M48,65 L60,65" />
+
+    <!-- Balanced indigo sound-wave bars echoing the live voice waveform -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF4F46E5"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M35,44 L35,53" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF4F46E5"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M73,44 L73,53" />
 </vector>
