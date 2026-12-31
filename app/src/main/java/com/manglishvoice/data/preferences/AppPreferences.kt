@@ -125,6 +125,36 @@ class AppPreferences(context: Context) {
         prefs.edit().putString(KEY_KEYBOARD_HEIGHT, height.name).apply()
     }
 
+    /**
+     * Records a user-selected word locally to boost frequently used suggestions.
+     * Never call for password or sensitive fields.
+     */
+    fun recordWordSelection(word: String) {
+        val clean = word.trim().lowercase()
+        if (clean.length < 2 || clean.length > MAX_PERSONAL_WORD_LEN) return
+        val counts = getWordUsageCounts().toMutableMap()
+        counts[clean] = (counts[clean] ?: 0) + 1
+        val serialized = counts.entries
+            .sortedByDescending { it.value }
+            .take(MAX_TRACKED_WORDS)
+            .joinToString(LIST_SEPARATOR) { "${it.key}:${it.value}" }
+        prefs.edit().putString(KEY_WORD_USAGE_COUNTS, serialized).apply()
+    }
+
+    fun getWordUsageCounts(): Map<String, Int> {
+        val raw = prefs.getString(KEY_WORD_USAGE_COUNTS, "").orEmpty()
+        if (raw.isBlank()) return emptyMap()
+        val map = LinkedHashMap<String, Int>()
+        for (entry in raw.split(LIST_SEPARATOR)) {
+            val sep = entry.indexOf(':')
+            if (sep <= 0) continue
+            val word = entry.substring(0, sep)
+            val count = entry.substring(sep + 1).toIntOrNull() ?: continue
+            if (count > 0) map[word] = count
+        }
+        return map
+    }
+
     companion object {
         private const val PREFS_NAME = "manglish_voice_prefs"
         private const val KEY_AUTO_CORRECTION = "auto_correction_enabled"
@@ -138,8 +168,10 @@ class AppPreferences(context: Context) {
         private const val KEY_KEYBOARD_HEIGHT = "keyboard_height"
         private const val KEY_RECENT_EMOJIS = "recent_emojis"
         private const val KEY_PERSONAL_DICTIONARY = "personal_dictionary"
+        private const val KEY_WORD_USAGE_COUNTS = "word_usage_counts"
         private const val LIST_SEPARATOR = "\u001F"
         private const val MAX_RECENT_EMOJIS = 24
         private const val MAX_PERSONAL_WORD_LEN = 40
+        private const val MAX_TRACKED_WORDS = 200
     }
 }
