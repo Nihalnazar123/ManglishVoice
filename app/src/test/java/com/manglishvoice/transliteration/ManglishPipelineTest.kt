@@ -44,7 +44,8 @@ class ManglishPipelineTest {
     fun `applies conservative correction only when enabled`() {
         val disabled = ManglishPipeline(isCorrectionEnabledProvider = { false })
         val rawResult = disabled.process("നാളെ ഞാൻ ഓഫീസിൽ വരും")
-        assertEquals("naale njaan oopheesil varum", rawResult?.manglishText)
+        assertEquals("naale njaan oopheesil varum", rawResult?.rawManglishText)
+        assertEquals("naale njaan office-il varum", rawResult?.manglishText)
         assertEquals(false, rawResult?.correctionApplied)
 
         val enabled = ManglishPipeline(isCorrectionEnabledProvider = { true })
@@ -62,7 +63,7 @@ class ManglishPipelineTest {
             isCorrectionEnabledProvider = { true }
         )
         val result1 = throwingPipeline.process("നാളെ ഞാൻ ഓഫീസിൽ വരും")
-        assertEquals("naale njaan oopheesil varum", result1?.manglishText)
+        assertEquals("naale njaan office-il varum", result1?.manglishText)
         assertEquals(true, result1?.usedCorrectionFallback)
         assertEquals(false, result1?.correctionApplied)
 
@@ -74,7 +75,7 @@ class ManglishPipelineTest {
             isCorrectionEnabledProvider = { true }
         )
         val result2 = blankPipeline.process("നാളെ ഞാൻ ഓഫീസിൽ വരും")
-        assertEquals("naale njaan oopheesil varum", result2?.manglishText)
+        assertEquals("naale njaan office-il varum", result2?.manglishText)
         assertEquals(false, result2?.correctionApplied)
     }
 }

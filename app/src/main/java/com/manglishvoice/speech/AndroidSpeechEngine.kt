@@ -106,7 +106,7 @@ class AndroidSpeechEngine(
         }.getOrNull() ?: return false
 
         return runCatching {
-            onDeviceRecognizer.triggerModelDownload(buildRecognitionIntent(locale))
+            onDeviceRecognizer.triggerModelDownload(buildRecognitionIntent(locale, allowCodeSwitch = false))
             true
         }.getOrDefault(false).also {
             mainHandler.postDelayed({ runCatching { onDeviceRecognizer.destroy() } }, 1_000L)
@@ -235,13 +235,26 @@ class AndroidSpeechEngine(
         return instance
     }
 
-    private fun buildRecognitionIntent(locale: String): Intent {
+    private fun buildRecognitionIntent(locale: String, allowCodeSwitch: Boolean = true): Intent {
         return Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, locale)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
+            if (allowCodeSwitch &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                locale.startsWith("ml", ignoreCase = true)
+            ) {
+                putExtra(
+                    RecognizerIntent.EXTRA_ENABLE_LANGUAGE_SWITCH,
+                    RecognizerIntent.LANGUAGE_SWITCH_QUICK_RESPONSE
+                )
+                putStringArrayListExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_SWITCH_ALLOWED_LANGUAGES,
+                    arrayListOf(locale, "en-IN")
+                )
+            }
         }
     }
 
