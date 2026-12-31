@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.manglishvoice.R
+import com.manglishvoice.data.preferences.KeyboardHeight
 import com.manglishvoice.suggestions.SuggestionCandidate
 import com.manglishvoice.suggestions.SuggestionLanguage
 
@@ -49,13 +50,16 @@ class ManglishKeyboardView(
     private val onSpaceClick: () -> Unit = { onKeyText(" ") },
     private val onEmojiClick: (String) -> Unit = { onKeyText(it) },
     private val recentEmojisProvider: () -> List<String> = { emptyList() },
-    private val onKeyFeedback: () -> Unit = {}
+    private val onKeyFeedback: () -> Unit = {},
+    private val onCursorMove: (Int) -> Unit = {}
 ) : LinearLayout(context) {
 
     private var state = KeyboardState()
     private var currentEditorAction: EditorAction = EditorAction.NONE
     private var isEmojiPickerOpen: Boolean = false
     private var selectedEmojiCategory: EmojiCategory = EmojiCategory.SMILEYS
+    private var showNumberRow: Boolean = false
+    private var keyboardHeight: KeyboardHeight = KeyboardHeight.STANDARD
     private val mainHandler = Handler(Looper.getMainLooper())
     private var statusView: TextView? = null
     private var suggestionScroll: HorizontalScrollView? = null
@@ -232,6 +236,26 @@ class ManglishKeyboardView(
         }
     }
 
+    /**
+     * Enables or hides the permanent 1–0 number row above QWERTY.
+     */
+    fun setNumberRowEnabled(enabled: Boolean) {
+        if (showNumberRow != enabled) {
+            showNumberRow = enabled
+            renderKeys()
+        }
+    }
+
+    /**
+     * Scales key row height immediately according to the user's selected preset.
+     */
+    fun setKeyboardHeight(height: KeyboardHeight) {
+        if (keyboardHeight != height) {
+            keyboardHeight = height
+            renderKeys()
+        }
+    }
+
     private fun renderVoiceButton() {
         val mic = micButtonView ?: return
         val label = micTextView ?: return
@@ -396,6 +420,11 @@ class ManglishKeyboardView(
 
         val (row1Keys, row2Keys, row3Keys) = state.currentRows()
 
+        // Optional permanent number row on ALPHA layout
+        if (state.mode == KeyboardMode.ALPHA && showNumberRow) {
+            keysContainer.addView(buildNumberRow())
+        }
+
         // Row 1
         keysContainer.addView(buildCharacterRow(row1Keys, sidePaddingDp = 0))
 
@@ -508,19 +537,7 @@ class ManglishKeyboardView(
             }
         )
 
-        row4.addView(
-            buildTextKey(
-                label = context.getString(R.string.kb_key_space),
-                weight = 3.5f,
-                isSpecial = false,
-                textSizeSp = 12f
-            ) {
-                onSpaceClick()
-            }.apply {
-                contentDescription = context.getString(R.string.kb_cd_space)
-                setTextColor(ContextCompat.getColor(context, R.color.kb_status_text))
-            }
-        )
+        row4.addView(buildSpacebarKey(weight = 3.5f))
 
         row4.addView(buildTextKey(label = ".", weight = 1f, isSpecial = true) {
             onKeyText(".")
@@ -530,6 +547,87 @@ class ManglishKeyboardView(
 
         keysContainer.addView(row4)
         updateShiftVisuals()
+    }
+
+    private fun buildNumberRow(): LinearLayout {
+        val row = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                dp((keyboardHeight.keyRowDp - 6).coerceAtLeast(36))
+            ).apply {
+                topMargin = dp(2)
+                bottomMargin = dp(2)
+            }
+        }
+        KeyboardLayout.SYMBOLS_ROW_1.forEach { digit ->
+            row.addView(
+                buildTextKey(
+                    label = digit,
+                    weight = 1f,
+                    isSpecial = true,
+                    textSizeSp = 15f
+                ) {
+                    onKeyText(digit)
+                }
+            )
+        }
+        return row
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun buildSpacebarKey(weight: Float): TextView {
+        val stepPx = dp(18).coerceAtLeast(1)
+        var startX = 0f
+        var lastStep = 0
+        var dragged = false
+        return TextView(context).apply {
+            text = context.getString(R.string.kb_key_space)
+            gravity = Gravity.CENTER
+            contentDescription = context.getString(R.string.kb_cd_space)
+            setTextColor(ContextCompat.getColor(context, R.color.kb_status_text))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_bg)
+            isClickable = true
+            isFocusable = true
+            layoutParams = keyLayoutParams(weight)
+            setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        view.isPressed = true
+                        startX = event.x
+                        lastStep = 0
+                        dragged = false
+                        true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val deltaX = event.x - startX
+                        val step = (deltaX / stepPx).toInt()
+                        if (step != lastStep) {
+                            val diff = step - lastStep
+                            lastStep = step
+                            dragged = true
+                            onCursorMove(diff)
+                        }
+                        true
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        view.isPressed = false
+                        if (!dragged) {
+                            onKeyFeedback()
+                            onSpaceClick()
+                        }
+                        true
+                    }
+                    MotionEvent.ACTION_CANCEL -> {
+                        view.isPressed = false
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
     }
 
     private fun buildEnterActionKey(): View {
@@ -869,7 +967,7 @@ class ManglishKeyboardView(
     }
 
     private fun rowLayoutParams(): LayoutParams {
-        return LayoutParams(LayoutParams.MATCH_PARENT, dp(48)).apply {
+        return LayoutParams(LayoutParams.MATCH_PARENT, dp(keyboardHeight.keyRowDp)).apply {
             topMargin = dp(4)
             bottomMargin = dp(2)
         }

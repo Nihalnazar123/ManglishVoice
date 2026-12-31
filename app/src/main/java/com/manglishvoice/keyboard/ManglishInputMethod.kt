@@ -97,7 +97,8 @@ class ManglishInputMethod : InputMethodService() {
             onSpaceClick = ::handleSpaceClick,
             onEmojiClick = ::handleEmojiClick,
             recentEmojisProvider = { appPreferences?.getRecentEmojis().orEmpty() },
-            onKeyFeedback = ::performKeyFeedback
+            onKeyFeedback = ::performKeyFeedback,
+            onCursorMove = ::handleCursorMove
         )
         keyboardView = view
         sessionManager.currentSession()?.let { applyVoicePolicy(it) }
@@ -119,6 +120,8 @@ class ManglishInputMethod : InputMethodService() {
         keyboardView?.resetStatusMessage()
         applyVoicePolicy(session)
         lastSpaceTapMs = 0L
+        keyboardView?.setNumberRowEnabled(appPreferences?.isNumberRowEnabled() ?: false)
+        keyboardView?.setKeyboardHeight(appPreferences?.getKeyboardHeight() ?: com.manglishvoice.data.preferences.KeyboardHeight.STANDARD)
         keyboardView?.setEditorAction(session.action)
         keyboardView?.resetToAlpha(computeAutoCap(session))
         refreshSuggestions(session)
@@ -368,13 +371,20 @@ class ManglishInputMethod : InputMethodService() {
         refreshSuggestions(session)
     }
 
+    private fun handleCursorMove(deltaSteps: Int) {
+        if (deltaSteps == 0) return
+        val session = sessionManager.currentSession() ?: return
+        if (!session.isActive) return
+        val keyCode = if (deltaSteps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+        repeat(kotlin.math.abs(deltaSteps).coerceAtMost(8)) {
+            sendDownUpKeyEvents(keyCode)
+        }
+    }
+
     private fun performKeyFeedback() {
         val view = keyboardView ?: return
         if (appPreferences?.isHapticFeedbackEnabled() == true) {
-            view.performHapticFeedback(
-                HapticFeedbackConstants.KEYBOARD_TAP,
-                HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
-            )
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         }
         if (appPreferences?.isKeypressSoundEnabled() == true) {
             audioManager?.playSoundEffect(AudioManager.FX_KEY_CLICK, -1f)

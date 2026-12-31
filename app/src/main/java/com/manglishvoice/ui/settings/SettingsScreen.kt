@@ -46,6 +46,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.manglishvoice.AppConfig
 import com.manglishvoice.R
+import com.manglishvoice.data.preferences.KeyboardHeight
 import com.manglishvoice.domain.model.SetupStatus
 import com.manglishvoice.speech.OfflineModelState
 import com.manglishvoice.speech.RecognitionMode
@@ -65,6 +66,8 @@ fun SettingsScreen(
     doubleSpacePeriodEnabled: Boolean,
     hapticFeedbackEnabled: Boolean,
     keypressSoundEnabled: Boolean,
+    numberRowEnabled: Boolean,
+    keyboardHeight: KeyboardHeight,
     personalWords: List<String>,
     autoCorrectionEnabled: Boolean,
     recognitionMode: RecognitionMode,
@@ -74,6 +77,8 @@ fun SettingsScreen(
     onDoubleSpacePeriodChanged: (Boolean) -> Unit,
     onHapticFeedbackChanged: (Boolean) -> Unit,
     onKeypressSoundChanged: (Boolean) -> Unit,
+    onNumberRowChanged: (Boolean) -> Unit,
+    onKeyboardHeightChanged: (KeyboardHeight) -> Unit,
     onAddPersonalWord: (String) -> Unit,
     onRemovePersonalWord: (String) -> Unit,
     onAutoCorrectionChanged: (Boolean) -> Unit,
@@ -88,6 +93,7 @@ fun SettingsScreen(
     var showModeDialog by remember { mutableStateOf(false) }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
     var showPersonalDictDialog by remember { mutableStateOf(false) }
+    var showHeightDialog by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -176,6 +182,20 @@ fun SettingsScreen(
                     onCheckedChange = onKeypressSoundChanged
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                LiveSwitchRow(
+                    title = stringResource(R.string.settings_number_row_title),
+                    description = stringResource(R.string.settings_number_row_desc),
+                    checked = numberRowEnabled,
+                    onCheckedChange = onNumberRowChanged
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                LiveModeRow(
+                    title = stringResource(R.string.settings_height_title),
+                    description = "${keyboardHeight.keyRowDp}dp key height",
+                    selectedLabel = stringResource(keyboardHeight.labelRes()),
+                    onClick = { showHeightDialog = true }
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -251,6 +271,47 @@ fun SettingsScreen(
                 onAddWord = onAddPersonalWord,
                 onRemoveWord = onRemovePersonalWord,
                 onDismiss = { showPersonalDictDialog = false }
+            )
+        }
+
+        if (showHeightDialog) {
+            AlertDialog(
+                onDismissRequest = { showHeightDialog = false },
+                title = { Text(stringResource(R.string.settings_height_title)) },
+                text = {
+                    Column {
+                        KeyboardHeight.entries.forEach { preset ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        onKeyboardHeightChanged(preset)
+                                        showHeightDialog = false
+                                    }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = preset == keyboardHeight,
+                                    onClick = {
+                                        onKeyboardHeightChanged(preset)
+                                        showHeightDialog = false
+                                    }
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "${stringResource(preset.labelRes())} (${preset.keyRowDp}dp)",
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showHeightDialog = false }) {
+                        Text(stringResource(R.string.settings_dialog_close))
+                    }
+                }
             )
         }
 
@@ -753,6 +814,12 @@ private fun PersonalDictionaryDialog(
     )
 }
 
+private fun KeyboardHeight.labelRes(): Int = when (this) {
+    KeyboardHeight.COMPACT -> R.string.settings_height_compact
+    KeyboardHeight.STANDARD -> R.string.settings_height_standard
+    KeyboardHeight.TALL -> R.string.settings_height_tall
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun SettingsScreenPreview() {
@@ -764,6 +831,8 @@ private fun SettingsScreenPreview() {
             doubleSpacePeriodEnabled = true,
             hapticFeedbackEnabled = true,
             keypressSoundEnabled = false,
+            numberRowEnabled = false,
+            keyboardHeight = KeyboardHeight.STANDARD,
             personalWords = listOf("Kozhikode", "Eda"),
             autoCorrectionEnabled = true,
             recognitionMode = RecognitionMode.AUTO,
@@ -773,6 +842,8 @@ private fun SettingsScreenPreview() {
             onDoubleSpacePeriodChanged = {},
             onHapticFeedbackChanged = {},
             onKeypressSoundChanged = {},
+            onNumberRowChanged = {},
+            onKeyboardHeightChanged = {},
             onAddPersonalWord = {},
             onRemovePersonalWord = {},
             onAutoCorrectionChanged = {},

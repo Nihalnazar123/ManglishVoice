@@ -78,6 +78,8 @@ fun ManglishVoiceApp(
     var doubleSpacePeriodEnabled by remember { mutableStateOf(appPreferences.isDoubleSpacePeriodEnabled()) }
     var hapticFeedbackEnabled by remember { mutableStateOf(appPreferences.isHapticFeedbackEnabled()) }
     var keypressSoundEnabled by remember { mutableStateOf(appPreferences.isKeypressSoundEnabled()) }
+    var numberRowEnabled by remember { mutableStateOf(appPreferences.isNumberRowEnabled()) }
+    var keyboardHeight by remember { mutableStateOf(appPreferences.getKeyboardHeight()) }
     var personalWords by remember { mutableStateOf(appPreferences.getPersonalDictionary().toList()) }
     var autoCorrectionEnabled by remember { mutableStateOf(appPreferences.isAutoCorrectionEnabled()) }
     var recognitionMode by remember { mutableStateOf(appPreferences.getRecognitionMode()) }
@@ -274,6 +276,8 @@ fun ManglishVoiceApp(
                     doubleSpacePeriodEnabled = doubleSpacePeriodEnabled,
                     hapticFeedbackEnabled = hapticFeedbackEnabled,
                     keypressSoundEnabled = keypressSoundEnabled,
+                    numberRowEnabled = numberRowEnabled,
+                    keyboardHeight = keyboardHeight,
                     personalWords = personalWords,
                     autoCorrectionEnabled = autoCorrectionEnabled,
                     recognitionMode = recognitionMode,
@@ -294,6 +298,14 @@ fun ManglishVoiceApp(
                     onKeypressSoundChanged = { enabled ->
                         keypressSoundEnabled = enabled
                         appPreferences.setKeypressSoundEnabled(enabled)
+                    },
+                    onNumberRowChanged = { enabled ->
+                        numberRowEnabled = enabled
+                        appPreferences.setNumberRowEnabled(enabled)
+                    },
+                    onKeyboardHeightChanged = { height ->
+                        keyboardHeight = height
+                        appPreferences.setKeyboardHeight(height)
                     },
                     onAddPersonalWord = { word ->
                         if (appPreferences.addPersonalWord(word)) {

@@ -11,7 +11,7 @@
 
     <!-- Home -->
     <string name="home_tagline">Spoken Malayalam to Manglish — transliteration, not translation.</string>
-    <string name="home_phase_badge">v0.3.0 · Offline Voice</string>
+    <string name="home_phase_badge">v0.4.0 · Standard Keyboard</string>
     <string name="home_setup_title">Keyboard setup</string>
     <string name="home_setup_progress">%1$d of %2$d steps complete</string>
     <string name="home_setup_continue">Continue setup</string>
@@ -107,6 +107,12 @@
     <string name="settings_haptic_desc">Light vibration when pressing keys.</string>
     <string name="settings_sound_title">Keypress sound</string>
     <string name="settings_sound_desc">Play a subtle system click sound on key presses.</string>
+    <string name="settings_number_row_title">Number row</string>
+    <string name="settings_number_row_desc">Show digits 1–0 permanently above the QWERTY keys.</string>
+    <string name="settings_height_title">Keyboard height</string>
+    <string name="settings_height_compact">Compact</string>
+    <string name="settings_height_standard">Standard</string>
+    <string name="settings_height_tall">Tall</string>
     <string name="settings_personal_dict_title">Personal dictionary</string>
     <string name="settings_personal_dict_desc">Add names, slang, or local words kept locally on this device (%1$d saved).</string>
     <string name="settings_personal_dict_hint">New word (e.g., Kozhikode)</string>
