@@ -23,43 +23,48 @@ data class PipelineResult(
 class ManglishPipeline(
     private val transliterator: Transliterator = MalayalamTransliterator(),
     private val corrector: ManglishCorrector? = ConservativeManglishCorrector(),
-    private val isCorrectionEnabledProvider: () -> Boolean = { false }
+    private val isCorrectionEnabledProvider: () -> Boolean = { false },
+    private val codeSwitchRestorer: (String) -> String = EnglishCodeSwitchRestorer::restore
 ) {
     /**
      * Converts [malayalamText] into a [PipelineResult], or returns `null` when blank.
+     *
+     * Preserves code-switched English words (including words rendered phonetically in Malayalam
+     * script by `ml-IN` speech recognizers) without translating genuine Malayalam words.
      */
     fun process(malayalamText: String): PipelineResult? {
         val cleaned = malayalamText.trim()
         if (cleaned.isEmpty()) return null
         val rawManglish = transliterator.transliterate(cleaned)
         if (rawManglish.isBlank()) return null
+        val restored = codeSwitchRestorer(rawManglish)
 
         val activeCorrector = corrector
         if (activeCorrector == null || !isCorrectionEnabledProvider()) {
             return PipelineResult(
                 malayalamText = cleaned,
                 rawManglishText = rawManglish,
-                manglishText = rawManglish
+                manglishText = restored
             )
         }
 
         val correctionResult = runCatching {
-            activeCorrector.correct(rawManglish)
+            activeCorrector.correct(restored)
         }.getOrElse {
             CorrectionResult(
-                rawText = rawManglish,
-                finalText = rawManglish,
+                rawText = restored,
+                finalText = restored,
                 wasCorrected = false,
                 usedFallback = true
             )
         }
 
-        val safeFinal = correctionResult.finalText.takeIf { it.isNotBlank() } ?: rawManglish
+        val safeFinal = correctionResult.finalText.takeIf { it.isNotBlank() } ?: restored
         return PipelineResult(
             malayalamText = cleaned,
             rawManglishText = rawManglish,
             manglishText = safeFinal,
-            correctionApplied = correctionResult.wasCorrected && safeFinal != rawManglish,
+            correctionApplied = correctionResult.wasCorrected && safeFinal != restored,
             usedCorrectionFallback = correctionResult.usedFallback || safeFinal.isBlank()
         )
     }
