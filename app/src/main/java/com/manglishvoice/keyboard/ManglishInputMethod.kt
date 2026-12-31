@@ -75,13 +75,18 @@ class ManglishInputMethod : InputMethodService() {
         appPreferences = AppPreferences(this)
         historyRepository = SqliteHistoryRepository(this)
         audioManager = getSystemService(AUDIO_SERVICE) as? AudioManager
-        speechEngine = AndroidSpeechEngine(this, ::onSpeechStateChanged)
+        speechEngine = AndroidSpeechEngine(
+            context = this,
+            listener = ::onSpeechStateChanged,
+            onAudioLevel = { level -> keyboardView?.setVoiceAudioLevel(level) }
+        )
         val modelManager = TinyAsrModelManager(this)
         tinyAsrSpeechEngine = TinyAsrSpeechEngine(
             context = this,
             modelFile = modelManager.modelFile(),
             vadFile = modelManager.vadFile(),
-            listener = ::onSpeechStateChanged
+            listener = ::onSpeechStateChanged,
+            onAudioLevel = { level -> keyboardView?.setVoiceAudioLevel(level) }
         )
     }
 

@@ -14,4 +14,18 @@
     <color name="kb_shift_active_bg">#115E59</color>
     <color name="kb_stop">#F87171</color>
     <color name="kb_stop_pressed">#EF4444</color>
+
+    <!-- Voice recording panel (Dark) -->
+    <color name="kb_voice_panel_bg">#0F172A</color>
+    <color name="kb_voice_cancel_bg">#1E293B</color>
+    <color name="kb_voice_cancel_pressed">#334155</color>
+    <color name="kb_voice_cancel_stroke">#334155</color>
+    <color name="kb_voice_cancel_icon">#F1F5F9</color>
+    <color name="kb_voice_stop_bg">#F43B2E</color>
+    <color name="kb_voice_stop_pressed">#DC2626</color>
+    <color name="kb_voice_processing_bg">#334155</color>
+    <color name="kb_voice_processing_icon">#94A3B8</color>
+    <color name="kb_voice_wave_start">#8DA2FB</color>
+    <color name="kb_voice_wave_end">#A78BFA</color>
+    <color name="kb_voice_wave_idle">#475569</color>
 </resources>

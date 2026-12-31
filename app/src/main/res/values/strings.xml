@@ -160,9 +160,10 @@
     <string name="kb_cd_cancel">Cancel voice input</string>
     <string name="kb_cd_suggestion_en">English suggestion</string>
     <string name="kb_cd_suggestion_ml">Manglish suggestion</string>
-    <string name="kb_speech_listening">Listening (ml-IN)…</string>
-    <string name="kb_speech_processing">Processing speech…</string>
+    <string name="kb_speech_listening">Listening…</string>
+    <string name="kb_speech_processing">Generating text…</string>
     <string name="kb_speech_partial_notice">Hearing speech… tap Stop</string>
+    <string name="kb_voice_lang_label">Malayalam (ml-IN)</string>
     <string name="kb_speech_heard_phase_notice">Speech captured (Manglish arrives in Phase 6)</string>
     <string name="kb_speech_inserted_notice">Inserted Manglish</string>
     <string name="kb_speech_err_insert">Could not insert text into this field</string>
