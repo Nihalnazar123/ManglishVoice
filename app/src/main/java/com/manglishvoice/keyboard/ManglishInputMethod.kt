@@ -4,9 +4,11 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.inputmethodservice.InputMethodService
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -45,7 +47,10 @@ class ManglishInputMethod : InputMethodService() {
         currentInputConnection?.let(::InputConnectionAdapter)
     }
     private val speechModeRouter = SpeechModeRouter()
-    private val suggestionEngine = BilingualSuggestionEngine()
+    private val suggestionEngine = BilingualSuggestionEngine(
+        personalWordsProvider = { appPreferences?.getPersonalDictionary().orEmpty() }
+    )
+    private var audioManager: AudioManager? = null
     private var currentWordContext = WordContext(currentWord = "", previousWord = null)
     private var appPreferences: AppPreferences? = null
     private var historyRepository: SqliteHistoryRepository? = null
@@ -69,6 +74,7 @@ class ManglishInputMethod : InputMethodService() {
         super.onCreate()
         appPreferences = AppPreferences(this)
         historyRepository = SqliteHistoryRepository(this)
+        audioManager = getSystemService(AUDIO_SERVICE) as? AudioManager
         speechEngine = AndroidSpeechEngine(this, ::onSpeechStateChanged)
         val modelManager = TinyAsrModelManager(this)
         tinyAsrSpeechEngine = TinyAsrSpeechEngine(
@@ -88,7 +94,10 @@ class ManglishInputMethod : InputMethodService() {
             onMicClick = ::handleMicClick,
             onCancelVoiceClick = ::handleCancelVoice,
             onSuggestionClick = ::handleSuggestionSelected,
-            onSpaceClick = ::handleSpaceClick
+            onSpaceClick = ::handleSpaceClick,
+            onEmojiClick = ::handleEmojiClick,
+            recentEmojisProvider = { appPreferences?.getRecentEmojis().orEmpty() },
+            onKeyFeedback = ::performKeyFeedback
         )
         keyboardView = view
         sessionManager.currentSession()?.let { applyVoicePolicy(it) }
@@ -346,6 +355,30 @@ class ManglishInputMethod : InputMethodService() {
         }
         keyboardView?.applyAutoCap(computeAutoCap(session))
         refreshSuggestions(session)
+    }
+
+    private fun handleEmojiClick(emoji: String) {
+        val session = sessionManager.currentSession() ?: return
+        if (!session.isActive) return
+        lastSpaceTapMs = 0L
+        insertionGateway.commitText(session.sessionId, emoji)
+        if (!session.isSensitive) {
+            appPreferences?.recordRecentEmoji(emoji)
+        }
+        refreshSuggestions(session)
+    }
+
+    private fun performKeyFeedback() {
+        val view = keyboardView ?: return
+        if (appPreferences?.isHapticFeedbackEnabled() == true) {
+            view.performHapticFeedback(
+                HapticFeedbackConstants.KEYBOARD_TAP,
+                HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
+            )
+        }
+        if (appPreferences?.isKeypressSoundEnabled() == true) {
+            audioManager?.playSoundEffect(AudioManager.FX_KEY_CLICK, -1f)
+        }
     }
 
     private fun computeAutoCap(session: EditorSession): Boolean {

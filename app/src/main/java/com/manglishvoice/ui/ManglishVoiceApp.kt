@@ -76,6 +76,9 @@ fun ManglishVoiceApp(
     var setupStatus by remember { mutableStateOf(SystemSetupHelper.readSetupStatus(context)) }
     var suggestionsEnabled by remember { mutableStateOf(appPreferences.isSuggestionsEnabled()) }
     var doubleSpacePeriodEnabled by remember { mutableStateOf(appPreferences.isDoubleSpacePeriodEnabled()) }
+    var hapticFeedbackEnabled by remember { mutableStateOf(appPreferences.isHapticFeedbackEnabled()) }
+    var keypressSoundEnabled by remember { mutableStateOf(appPreferences.isKeypressSoundEnabled()) }
+    var personalWords by remember { mutableStateOf(appPreferences.getPersonalDictionary().toList()) }
     var autoCorrectionEnabled by remember { mutableStateOf(appPreferences.isAutoCorrectionEnabled()) }
     var recognitionMode by remember { mutableStateOf(appPreferences.getRecognitionMode()) }
     var offlineModelState by remember { mutableStateOf(modelManager.currentState()) }
@@ -269,6 +272,9 @@ fun ManglishVoiceApp(
                     appVersion = appVersion,
                     suggestionsEnabled = suggestionsEnabled,
                     doubleSpacePeriodEnabled = doubleSpacePeriodEnabled,
+                    hapticFeedbackEnabled = hapticFeedbackEnabled,
+                    keypressSoundEnabled = keypressSoundEnabled,
+                    personalWords = personalWords,
                     autoCorrectionEnabled = autoCorrectionEnabled,
                     recognitionMode = recognitionMode,
                     offlineModelState = offlineModelState,
@@ -280,6 +286,23 @@ fun ManglishVoiceApp(
                     onDoubleSpacePeriodChanged = { enabled ->
                         doubleSpacePeriodEnabled = enabled
                         appPreferences.setDoubleSpacePeriodEnabled(enabled)
+                    },
+                    onHapticFeedbackChanged = { enabled ->
+                        hapticFeedbackEnabled = enabled
+                        appPreferences.setHapticFeedbackEnabled(enabled)
+                    },
+                    onKeypressSoundChanged = { enabled ->
+                        keypressSoundEnabled = enabled
+                        appPreferences.setKeypressSoundEnabled(enabled)
+                    },
+                    onAddPersonalWord = { word ->
+                        if (appPreferences.addPersonalWord(word)) {
+                            personalWords = appPreferences.getPersonalDictionary().toList()
+                        }
+                    },
+                    onRemovePersonalWord = { word ->
+                        appPreferences.removePersonalWord(word)
+                        personalWords = appPreferences.getPersonalDictionary().toList()
                     },
                     onAutoCorrectionChanged = { enabled ->
                         autoCorrectionEnabled = enabled

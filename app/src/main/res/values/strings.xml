@@ -103,6 +103,16 @@
     <string name="settings_suggestions_desc">Show English and Manglish suggestions together in one strip while typing.</string>
     <string name="settings_double_space_title">Double-space period</string>
     <string name="settings_double_space_desc">Double-tapping Space inserts a period followed by a space.</string>
+    <string name="settings_haptic_title">Haptic feedback</string>
+    <string name="settings_haptic_desc">Light vibration when pressing keys.</string>
+    <string name="settings_sound_title">Keypress sound</string>
+    <string name="settings_sound_desc">Play a subtle system click sound on key presses.</string>
+    <string name="settings_personal_dict_title">Personal dictionary</string>
+    <string name="settings_personal_dict_desc">Add names, slang, or local words kept locally on this device (%1$d saved).</string>
+    <string name="settings_personal_dict_hint">New word (e.g., Kozhikode)</string>
+    <string name="settings_personal_dict_add">Add</string>
+    <string name="settings_personal_dict_empty">No saved words yet.</string>
+    <string name="settings_personal_dict_remove">Remove %1$s</string>
     <string name="settings_correction_title">Automatic Manglish correction</string>
     <string name="settings_correction_desc">Conservative local spelling and spacing polish without translating meaning.</string>
     <string name="settings_mode_title">Recognition mode</string>
@@ -173,6 +183,9 @@
     <string name="kb_action_done">Done</string>
     <string name="kb_cd_symbols_more">More symbols</string>
     <string name="kb_cd_symbols_back">Back to numbers and symbols</string>
+    <string name="kb_key_emoji">☺</string>
+    <string name="kb_cd_emoji">Emoji picker</string>
+    <string name="kb_emoji_empty_recent">Recently used emoji appear here</string>
     <string name="kb_cd_mic">Microphone voice input</string>
     <string name="kb_cd_stop">Stop listening</string>
     <string name="kb_cd_processing">Processing speech</string>
