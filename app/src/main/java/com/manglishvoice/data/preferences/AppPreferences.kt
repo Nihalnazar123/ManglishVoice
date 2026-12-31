@@ -45,11 +45,19 @@ class AppPreferences(context: Context) {
         prefs.edit().putBoolean(KEY_SUGGESTIONS_ENABLED, enabled).apply()
     }
 
+    fun isDoubleSpacePeriodEnabled(): Boolean =
+        prefs.getBoolean(KEY_DOUBLE_SPACE_PERIOD, true)
+
+    fun setDoubleSpacePeriodEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_DOUBLE_SPACE_PERIOD, enabled).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "manglish_voice_prefs"
         private const val KEY_AUTO_CORRECTION = "auto_correction_enabled"
         private const val KEY_RECOGNITION_MODE = "recognition_mode"
         private const val KEY_HISTORY_ENABLED = "history_enabled"
         private const val KEY_SUGGESTIONS_ENABLED = "suggestions_enabled"
+        private const val KEY_DOUBLE_SPACE_PERIOD = "double_space_period_enabled"
     }
 }

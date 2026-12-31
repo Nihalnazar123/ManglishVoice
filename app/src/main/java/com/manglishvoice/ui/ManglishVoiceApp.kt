@@ -75,6 +75,7 @@ fun ManglishVoiceApp(
     var inGuidedSetup by rememberSaveable { mutableStateOf(false) }
     var setupStatus by remember { mutableStateOf(SystemSetupHelper.readSetupStatus(context)) }
     var suggestionsEnabled by remember { mutableStateOf(appPreferences.isSuggestionsEnabled()) }
+    var doubleSpacePeriodEnabled by remember { mutableStateOf(appPreferences.isDoubleSpacePeriodEnabled()) }
     var autoCorrectionEnabled by remember { mutableStateOf(appPreferences.isAutoCorrectionEnabled()) }
     var recognitionMode by remember { mutableStateOf(appPreferences.getRecognitionMode()) }
     var offlineModelState by remember { mutableStateOf(modelManager.currentState()) }
@@ -267,6 +268,7 @@ fun ManglishVoiceApp(
                     setupStatus = setupStatus,
                     appVersion = appVersion,
                     suggestionsEnabled = suggestionsEnabled,
+                    doubleSpacePeriodEnabled = doubleSpacePeriodEnabled,
                     autoCorrectionEnabled = autoCorrectionEnabled,
                     recognitionMode = recognitionMode,
                     offlineModelState = offlineModelState,
@@ -274,6 +276,10 @@ fun ManglishVoiceApp(
                     onSuggestionsEnabledChanged = { enabled ->
                         suggestionsEnabled = enabled
                         appPreferences.setSuggestionsEnabled(enabled)
+                    },
+                    onDoubleSpacePeriodChanged = { enabled ->
+                        doubleSpacePeriodEnabled = enabled
+                        appPreferences.setDoubleSpacePeriodEnabled(enabled)
                     },
                     onAutoCorrectionChanged = { enabled ->
                         autoCorrectionEnabled = enabled

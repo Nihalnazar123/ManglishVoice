@@ -68,4 +68,27 @@ class EditorClassifierTest {
         )
         assertEquals(EditorAction.SEND, EditorClassifier.resolveAction(multiLine, EditorClassifier.IME_ACTION_SEND))
     }
+
+    @Test
+    fun `shouldAutoCapitalize handles sentences words chars and passwords`() {
+        val capSentences = EditorClassifier.TYPE_CLASS_TEXT or EditorClassifier.TYPE_TEXT_FLAG_CAP_SENTENCES
+        assertTrue(EditorClassifier.shouldAutoCapitalize(capSentences, ""))
+        assertTrue(EditorClassifier.shouldAutoCapitalize(capSentences, "Hello. "))
+        assertTrue(EditorClassifier.shouldAutoCapitalize(capSentences, "Hi!\n"))
+        assertFalse(EditorClassifier.shouldAutoCapitalize(capSentences, "Hello "))
+        assertFalse(EditorClassifier.shouldAutoCapitalize(capSentences, "Hello."))
+
+        val capWords = EditorClassifier.TYPE_CLASS_TEXT or EditorClassifier.TYPE_TEXT_FLAG_CAP_WORDS
+        assertTrue(EditorClassifier.shouldAutoCapitalize(capWords, ""))
+        assertTrue(EditorClassifier.shouldAutoCapitalize(capWords, "john "))
+        assertFalse(EditorClassifier.shouldAutoCapitalize(capWords, "john"))
+
+        val capChars = EditorClassifier.TYPE_CLASS_TEXT or EditorClassifier.TYPE_TEXT_FLAG_CAP_CHARACTERS
+        assertTrue(EditorClassifier.shouldAutoCapitalize(capChars, "ab"))
+
+        val passwordCap = EditorClassifier.TYPE_CLASS_TEXT or
+            EditorClassifier.TYPE_TEXT_VARIATION_PASSWORD or
+            EditorClassifier.TYPE_TEXT_FLAG_CAP_SENTENCES
+        assertFalse(EditorClassifier.shouldAutoCapitalize(passwordCap, ""))
+    }
 }

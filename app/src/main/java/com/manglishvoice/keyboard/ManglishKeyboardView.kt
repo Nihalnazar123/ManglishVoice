@@ -43,10 +43,12 @@ class ManglishKeyboardView(
     private val onEnter: () -> Unit,
     private val onMicClick: () -> Unit,
     private val onCancelVoiceClick: () -> Unit = {},
-    private val onSuggestionClick: (SuggestionCandidate) -> Unit = {}
+    private val onSuggestionClick: (SuggestionCandidate) -> Unit = {},
+    private val onSpaceClick: () -> Unit = { onKeyText(" ") }
 ) : LinearLayout(context) {
 
     private var state = KeyboardState()
+    private var currentEditorAction: EditorAction = EditorAction.NONE
     private val mainHandler = Handler(Looper.getMainLooper())
     private var statusView: TextView? = null
     private var suggestionScroll: HorizontalScrollView? = null
@@ -185,6 +187,40 @@ class ManglishKeyboardView(
     fun setVoiceButtonState(state: VoiceButtonState) {
         voiceButtonState = state
         renderVoiceButton()
+    }
+
+    /**
+     * Updates the bottom-right Enter/action key label & accessibility description to match the
+     * active editor's `EditorInfo` IME option.
+     */
+    fun setEditorAction(action: EditorAction) {
+        if (currentEditorAction != action) {
+            currentEditorAction = action
+            renderKeys()
+        }
+    }
+
+    /**
+     * Resets the layout to QWERTY and applies initial capitalization without disrupting voice UI.
+     */
+    fun resetToAlpha(shouldCapitalize: Boolean) {
+        val updated = state.resetToAlpha(shouldCapitalize)
+        if (updated != state) {
+            val modeChanged = updated.mode != state.mode
+            state = updated
+            if (modeChanged) renderKeys() else updateShiftVisuals()
+        }
+    }
+
+    /**
+     * Updates Shift state (for sentence/word auto-capitalization) without overriding Caps Lock.
+     */
+    fun applyAutoCap(shouldCapitalize: Boolean) {
+        val updated = state.applyAutoCap(shouldCapitalize)
+        if (updated != state) {
+            state = updated
+            updateShiftVisuals()
+        }
     }
 
     private fun renderVoiceButton() {
@@ -371,6 +407,25 @@ class ManglishKeyboardView(
             }
             shiftButton = shift
             row3.addView(shift)
+        } else {
+            val moreToggle = buildTextKey(
+                label = context.getString(
+                    if (state.mode == KeyboardMode.SYMBOLS) R.string.kb_key_symbols_more
+                    else R.string.kb_key_symbols
+                ),
+                weight = 1.5f,
+                isSpecial = true,
+                textSizeSp = 13f
+            ) {
+                state = state.onToggleMoreSymbols()
+                renderKeys()
+            }.apply {
+                contentDescription = context.getString(
+                    if (state.mode == KeyboardMode.SYMBOLS) R.string.kb_cd_symbols_more
+                    else R.string.kb_cd_symbols_back
+                )
+            }
+            row3.addView(moreToggle)
         }
 
         row3Keys.forEach { key ->
@@ -428,7 +483,7 @@ class ManglishKeyboardView(
                 isSpecial = false,
                 textSizeSp = 12f
             ) {
-                onKeyText(" ")
+                onSpaceClick()
             }.apply {
                 contentDescription = context.getString(R.string.kb_cd_space)
                 setTextColor(ContextCompat.getColor(context, R.color.kb_status_text))
@@ -439,7 +494,40 @@ class ManglishKeyboardView(
             onKeyText(".")
         })
 
-        row4.addView(
+        row4.addView(buildEnterActionKey())
+
+        keysContainer.addView(row4)
+        updateShiftVisuals()
+    }
+
+    private fun buildEnterActionKey(): View {
+        val labelRes = when (currentEditorAction) {
+            EditorAction.GO -> R.string.kb_action_go
+            EditorAction.SEARCH -> R.string.kb_action_search
+            EditorAction.SEND -> R.string.kb_action_send
+            EditorAction.NEXT -> R.string.kb_action_next
+            EditorAction.DONE -> R.string.kb_action_done
+            EditorAction.NEWLINE,
+            EditorAction.CUSTOM,
+            EditorAction.NONE -> null
+        }
+        return if (labelRes != null) {
+            val actionText = context.getString(labelRes)
+            TextView(context).apply {
+                text = actionText
+                gravity = Gravity.CENTER
+                contentDescription = actionText
+                setTextColor(ContextCompat.getColor(context, R.color.kb_on_accent))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_mic_bg)
+                isClickable = true
+                isFocusable = true
+                maxLines = 1
+                layoutParams = keyLayoutParams(1.5f)
+                setOnClickListener { onEnter() }
+            }
+        } else {
             buildIconKey(
                 iconRes = R.drawable.ic_enter,
                 contentDesc = context.getString(R.string.kb_cd_enter),
@@ -448,10 +536,7 @@ class ManglishKeyboardView(
             ) {
                 onEnter()
             }
-        )
-
-        keysContainer.addView(row4)
-        updateShiftVisuals()
+        }
     }
 
     private fun buildCharacterRow(keys: List<String>, sidePaddingDp: Int): LinearLayout {
