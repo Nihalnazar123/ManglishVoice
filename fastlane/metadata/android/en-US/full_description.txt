@@ -1,0 +1,34 @@
+Manglish Voice is a smart, privacy-friendly Android keyboard built for Malayalam and English speakers. Speak in Malayalam and convert it directly into natural Manglish (Malayalam written in English letters) while keeping English words in their original English spelling.
+
+KEY FEATURES
+
+• Voice-to-Manglish with English Preservation
+Speak naturally in mixed Malayalam and English. Malayalam words are transliterated into Manglish while English words, technical terms, job titles, and app names remain in English.
+
+• Optional Offline Speech Recognition (TinyASR)
+Download the compact, Apache-2.0 licensed Malayalam TinyASR speech model to transcribe voice offline with no internet required.
+
+• Unified English & Manglish Suggestions
+Get English and Manglish suggestions together in a single suggestion bar. Powered by a comprehensive 370,139-word local English dictionary (Unlicense) with prefix completion, typo fallback, next-word context prediction, and a personal dictionary that learns your frequently used words.
+
+• Smart Input-Type Keyboard Switching
+Automatically adapts the layout for the active field:
+- Standard text (QWERTY with suggestions & voice)
+- Numeric, decimal (with duplicate-dot protection), and signed number keypads
+- Phone keypad (+, *, #)
+- Email (@ and . shortcuts) and URL (/, ., : shortcuts)
+- Date/time numeric keypad
+- Password and PIN fields with voice, suggestions, and dictionary learning automatically disabled for privacy
+
+• Clean Voice Recording UI
+Live braided-dot waveform animation driven directly by real microphone input, clear "Malayalam (ml-IN)" status indicator, and quick cancel control.
+
+• Everyday Keyboard Comforts
+Symbol & extended symbol layouts, auto-capitalization, double-space period, dynamic action keys (Enter, Next, Search, Done), emoji picker with recents, optional number row, adjustable keyboard height, haptic/sound toggles, and spacebar cursor control.
+
+PRIVACY & OPEN SOURCE
+- No ads, no trackers, and no proprietary Google Play Services dependencies.
+- Password and PIN fields never trigger voice recording, suggestions, or personal dictionary learning.
+- Source code licensed under Apache-2.0.
+- Offline speech engine: TinyASR (Apache-2.0).
+- English dictionary: dwyl/english-words (The Unlicense / Public Domain).

@@ -1,0 +1,4 @@
+• Automatic input-type keyboard switching (text, email, URL, numeric, decimal, signed, phone, date/time, password, PIN).
+• Voice, suggestions, and personal dictionary learning disabled on password/PIN fields.
+• Duplicate-decimal guard for decimal numeric fields.
+• English code-switching preservation, 370k offline English dictionary, TinyASR offline Malayalam ASR, live waveform voice UI, and updated icon.
