@@ -101,6 +101,8 @@
 
     <string name="settings_suggestions_title">Bilingual suggestions</string>
     <string name="settings_suggestions_desc">Show English and Manglish suggestions together in one strip while typing.</string>
+    <string name="settings_double_space_title">Double-space period</string>
+    <string name="settings_double_space_desc">Double-tapping Space inserts a period followed by a space.</string>
     <string name="settings_correction_title">Automatic Manglish correction</string>
     <string name="settings_correction_desc">Conservative local spelling and spacing polish without translating meaning.</string>
     <string name="settings_mode_title">Recognition mode</string>
@@ -162,7 +164,15 @@
     <string name="kb_mic_disabled_sensitive">Voice input disabled in password fields</string>
     <string name="kb_key_space">Manglish Voice</string>
     <string name="kb_key_symbols">\?123</string>
+    <string name="kb_key_symbols_more">=\\&lt;</string>
     <string name="kb_key_alpha">ABC</string>
+    <string name="kb_action_go">Go</string>
+    <string name="kb_action_search">Search</string>
+    <string name="kb_action_send">Send</string>
+    <string name="kb_action_next">Next</string>
+    <string name="kb_action_done">Done</string>
+    <string name="kb_cd_symbols_more">More symbols</string>
+    <string name="kb_cd_symbols_back">Back to numbers and symbols</string>
     <string name="kb_cd_mic">Microphone voice input</string>
     <string name="kb_cd_stop">Stop listening</string>
     <string name="kb_cd_processing">Processing speech</string>

@@ -24,6 +24,9 @@ object EditorClassifier {
     const val TYPE_MASK_VARIATION = 0x00000ff0
     const val TYPE_CLASS_TEXT = 0x00000001
     const val TYPE_CLASS_NUMBER = 0x00000002
+    const val TYPE_TEXT_FLAG_CAP_CHARACTERS = 0x00001000
+    const val TYPE_TEXT_FLAG_CAP_WORDS = 0x00002000
+    const val TYPE_TEXT_FLAG_CAP_SENTENCES = 0x00004000
     const val TYPE_TEXT_FLAG_MULTI_LINE = 0x00020000
 
     const val TYPE_TEXT_VARIATION_PASSWORD = 0x00000080
@@ -63,6 +66,29 @@ object EditorClassifier {
     fun isMultiLine(inputType: Int): Boolean {
         return (inputType and TYPE_MASK_CLASS) == TYPE_CLASS_TEXT &&
             (inputType and TYPE_TEXT_FLAG_MULTI_LINE) != 0
+    }
+
+    /**
+     * Returns true when the active editor requests automatic capitalization at the current cursor.
+     * Always returns false for sensitive/password fields.
+     */
+    fun shouldAutoCapitalize(inputType: Int, textBeforeCursor: String?): Boolean {
+        if (isSensitiveInput(inputType)) return false
+        if ((inputType and TYPE_MASK_CLASS) != TYPE_CLASS_TEXT) return false
+        if ((inputType and TYPE_TEXT_FLAG_CAP_CHARACTERS) != 0) return true
+
+        val before = textBeforeCursor.orEmpty()
+        if ((inputType and TYPE_TEXT_FLAG_CAP_WORDS) != 0) {
+            return before.isEmpty() || before.last().isWhitespace()
+        }
+        if ((inputType and TYPE_TEXT_FLAG_CAP_SENTENCES) != 0) {
+            val trimmed = before.trimEnd()
+            if (trimmed.isEmpty()) return true
+            val last = trimmed.last()
+            return (last == '.' || last == '!' || last == '?' || before.endsWith('\n')) &&
+                before.last().isWhitespace()
+        }
+        return false
     }
 
     /**

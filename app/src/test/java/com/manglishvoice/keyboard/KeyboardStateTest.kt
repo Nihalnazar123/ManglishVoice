@@ -59,4 +59,41 @@ class KeyboardStateTest {
         assertEquals(KeyboardMode.ALPHA, backToAlpha.mode)
         assertEquals(ShiftState.OFF, backToAlpha.shiftState)
     }
+
+    @Test
+    fun `secondary symbols page toggles cleanly and returns to alpha`() {
+        val sym1 = KeyboardState(mode = KeyboardMode.SYMBOLS)
+        assertTrue(sym1.currentRows().second.contains("$"))
+        assertTrue(sym1.currentRows().second.contains("₹"))
+        assertTrue(sym1.currentRows().second.contains("%"))
+
+        val sym2 = sym1.onToggleMoreSymbols()
+        assertEquals(KeyboardMode.SYMBOLS_MORE, sym2.mode)
+        assertEquals(KeyboardLayout.SYMBOLS_MORE_ROW_1, sym2.currentRows().first)
+
+        val backToSym1 = sym2.onToggleMoreSymbols()
+        assertEquals(KeyboardMode.SYMBOLS, backToSym1.mode)
+
+        val alpha = sym2.onToggleMode()
+        assertEquals(KeyboardMode.ALPHA, alpha.mode)
+    }
+
+    @Test
+    fun `applyAutoCap respects caps lock and alpha mode`() {
+        assertEquals(ShiftState.ON, KeyboardState().applyAutoCap(true).shiftState)
+        assertEquals(ShiftState.OFF, KeyboardState(shiftState = ShiftState.ON).applyAutoCap(false).shiftState)
+        assertEquals(ShiftState.LOCKED, KeyboardState(shiftState = ShiftState.LOCKED).applyAutoCap(false).shiftState)
+        assertEquals(ShiftState.OFF, KeyboardState(mode = KeyboardMode.SYMBOLS).applyAutoCap(true).shiftState)
+    }
+
+    @Test
+    fun `doubleSpacePeriodHelper converts only valid rapid double spaces`() {
+        assertTrue(DoubleSpacePeriodHelper.shouldConvert(true, false, 1200L, 1000L, "hello "))
+        assertFalse(DoubleSpacePeriodHelper.shouldConvert(false, false, 1200L, 1000L, "hello "))
+        assertFalse(DoubleSpacePeriodHelper.shouldConvert(true, true, 1200L, 1000L, "hello "))
+        assertFalse(DoubleSpacePeriodHelper.shouldConvert(true, false, 1800L, 1000L, "hello "))
+        assertFalse(DoubleSpacePeriodHelper.shouldConvert(true, false, 1200L, 1000L, "hello. "))
+        assertFalse(DoubleSpacePeriodHelper.shouldConvert(true, false, 1200L, 1000L, "hello  "))
+        assertFalse(DoubleSpacePeriodHelper.shouldConvert(true, false, 1200L, 1000L, "hello"))
+    }
 }

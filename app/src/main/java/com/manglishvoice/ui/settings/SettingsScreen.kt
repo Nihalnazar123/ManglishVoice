@@ -59,11 +59,13 @@ fun SettingsScreen(
     setupStatus: SetupStatus,
     appVersion: String,
     suggestionsEnabled: Boolean,
+    doubleSpacePeriodEnabled: Boolean,
     autoCorrectionEnabled: Boolean,
     recognitionMode: RecognitionMode,
     offlineModelState: OfflineModelState,
     historyEnabled: Boolean,
     onSuggestionsEnabledChanged: (Boolean) -> Unit,
+    onDoubleSpacePeriodChanged: (Boolean) -> Unit,
     onAutoCorrectionChanged: (Boolean) -> Unit,
     onRecognitionModeChanged: (RecognitionMode) -> Unit,
     onDownloadOfflineModel: () -> Unit,
@@ -140,6 +142,13 @@ fun SettingsScreen(
                     description = stringResource(R.string.settings_suggestions_desc),
                     checked = suggestionsEnabled,
                     onCheckedChange = onSuggestionsEnabledChanged
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                LiveSwitchRow(
+                    title = stringResource(R.string.settings_double_space_title),
+                    description = stringResource(R.string.settings_double_space_desc),
+                    checked = doubleSpacePeriodEnabled,
+                    onCheckedChange = onDoubleSpacePeriodChanged
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 LiveSwitchRow(
@@ -608,11 +617,13 @@ private fun SettingsScreenPreview() {
             setupStatus = SetupStatus(isMicPermissionGranted = true),
             appVersion = "0.2.0",
             suggestionsEnabled = true,
+            doubleSpacePeriodEnabled = true,
             autoCorrectionEnabled = true,
             recognitionMode = RecognitionMode.AUTO,
             offlineModelState = OfflineModelState.NotInstalled,
             historyEnabled = true,
             onSuggestionsEnabledChanged = {},
+            onDoubleSpacePeriodChanged = {},
             onAutoCorrectionChanged = {},
             onRecognitionModeChanged = {},
             onDownloadOfflineModel = {},

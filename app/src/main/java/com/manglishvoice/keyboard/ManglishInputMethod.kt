@@ -49,6 +49,8 @@ class ManglishInputMethod : InputMethodService() {
     private var currentWordContext = WordContext(currentWord = "", previousWord = null)
     private var appPreferences: AppPreferences? = null
     private var historyRepository: SqliteHistoryRepository? = null
+    private var currentInputType: Int = InputType.TYPE_NULL
+    private var lastSpaceTapMs: Long = 0L
     private val manglishPipeline = ManglishPipeline(
         isCorrectionEnabledProvider = { appPreferences?.isAutoCorrectionEnabled() ?: false }
     )
@@ -85,7 +87,8 @@ class ManglishInputMethod : InputMethodService() {
             onEnter = ::handleEnter,
             onMicClick = ::handleMicClick,
             onCancelVoiceClick = ::handleCancelVoice,
-            onSuggestionClick = ::handleSuggestionSelected
+            onSuggestionClick = ::handleSuggestionSelected,
+            onSpaceClick = ::handleSpaceClick
         )
         keyboardView = view
         sessionManager.currentSession()?.let { applyVoicePolicy(it) }
@@ -106,6 +109,9 @@ class ManglishInputMethod : InputMethodService() {
         mainHandler.removeCallbacks(resetStatusRunnable)
         keyboardView?.resetStatusMessage()
         applyVoicePolicy(session)
+        lastSpaceTapMs = 0L
+        keyboardView?.setEditorAction(session.action)
+        keyboardView?.resetToAlpha(computeAutoCap(session))
         refreshSuggestions(session)
     }
 
@@ -172,6 +178,7 @@ class ManglishInputMethod : InputMethodService() {
 
     private fun startEditorSession(info: EditorInfo?): EditorSession {
         val inputType = info?.inputType ?: InputType.TYPE_NULL
+        currentInputType = inputType
         val imeOptions = info?.imeOptions ?: 0
         val actionId = info?.actionId ?: 0
         val isSensitive = EditorClassifier.isSensitiveInput(inputType)
@@ -305,8 +312,46 @@ class ManglishInputMethod : InputMethodService() {
     private fun handleKeyText(text: String) {
         val session = sessionManager.currentSession() ?: return
         if (!session.isActive) return
+        lastSpaceTapMs = 0L
         insertionGateway.commitText(session.sessionId, text)
         refreshSuggestions(session)
+        if (text == "." || text == "!" || text == "?") {
+            keyboardView?.applyAutoCap(computeAutoCap(session))
+        }
+    }
+
+    private fun handleSpaceClick() {
+        val session = sessionManager.currentSession() ?: return
+        if (!session.isActive) return
+        val now = android.os.SystemClock.uptimeMillis()
+        val before = insertionGateway.readTextBeforeCursor(session.sessionId)?.toString()
+        val convertToPeriod = DoubleSpacePeriodHelper.shouldConvert(
+            enabled = appPreferences?.isDoubleSpacePeriodEnabled() ?: true,
+            isSensitive = session.isSensitive,
+            nowMs = now,
+            lastSpaceMs = lastSpaceTapMs,
+            textBeforeCursor = before
+        )
+        if (convertToPeriod) {
+            insertionGateway.replaceWordBeforeCursor(
+                sessionId = session.sessionId,
+                currentWordLength = 1,
+                replacement = ".",
+                appendSpace = true
+            )
+            lastSpaceTapMs = 0L
+        } else {
+            insertionGateway.commitText(session.sessionId, " ")
+            lastSpaceTapMs = now
+        }
+        keyboardView?.applyAutoCap(computeAutoCap(session))
+        refreshSuggestions(session)
+    }
+
+    private fun computeAutoCap(session: EditorSession): Boolean {
+        if (!session.isActive || session.isSensitive) return false
+        val before = insertionGateway.readTextBeforeCursor(session.sessionId)?.toString()
+        return EditorClassifier.shouldAutoCapitalize(currentInputType, before)
     }
 
     private fun handleSuggestionSelected(candidate: SuggestionCandidate) {
@@ -348,10 +393,12 @@ class ManglishInputMethod : InputMethodService() {
     private fun handleBackspace() {
         val session = sessionManager.currentSession() ?: return
         if (!session.isActive) return
+        lastSpaceTapMs = 0L
         val result = insertionGateway.deleteBeforeCursor(session.sessionId)
         if (result is InsertionResult.Failed && sessionManager.isValid(session.sessionId)) {
             sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
         }
+        keyboardView?.applyAutoCap(computeAutoCap(session))
         refreshSuggestions(session)
     }
 
