@@ -15,6 +15,23 @@ enum class EditorAction {
 }
 
 /**
+ * Automatic keyboard layout selected from Android [android.view.inputmethod.EditorInfo.inputType].
+ */
+enum class InputLayoutKind {
+    TEXT,
+    EMAIL,
+    URL,
+    NUMBER,
+    DECIMAL,
+    SIGNED_NUMBER,
+    DECIMAL_SIGNED,
+    PHONE,
+    DATETIME,
+    PASSWORD,
+    PIN
+}
+
+/**
  * Pure Kotlin classifier for Android [android.view.inputmethod.EditorInfo] integer flags.
  * Uses raw framework bitmask constants so classification is directly unit-testable on the JVM.
  */
@@ -24,13 +41,21 @@ object EditorClassifier {
     const val TYPE_MASK_VARIATION = 0x00000ff0
     const val TYPE_CLASS_TEXT = 0x00000001
     const val TYPE_CLASS_NUMBER = 0x00000002
+    const val TYPE_CLASS_PHONE = 0x00000003
+    const val TYPE_CLASS_DATETIME = 0x00000004
     const val TYPE_TEXT_FLAG_CAP_CHARACTERS = 0x00001000
     const val TYPE_TEXT_FLAG_CAP_WORDS = 0x00002000
     const val TYPE_TEXT_FLAG_CAP_SENTENCES = 0x00004000
     const val TYPE_TEXT_FLAG_MULTI_LINE = 0x00020000
 
+    const val TYPE_NUMBER_FLAG_SIGNED = 0x00001000
+    const val TYPE_NUMBER_FLAG_DECIMAL = 0x00002000
+
+    const val TYPE_TEXT_VARIATION_URI = 0x00000010
+    const val TYPE_TEXT_VARIATION_EMAIL_ADDRESS = 0x00000020
     const val TYPE_TEXT_VARIATION_PASSWORD = 0x00000080
     const val TYPE_TEXT_VARIATION_VISIBLE_PASSWORD = 0x00000090
+    const val TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS = 0x000000d0
     const val TYPE_TEXT_VARIATION_WEB_PASSWORD = 0x000000e0
     const val TYPE_NUMBER_VARIATION_PASSWORD = 0x00000010
 
@@ -58,6 +83,45 @@ object EditorClassifier {
             TYPE_CLASS_NUMBER -> variation == TYPE_NUMBER_VARIATION_PASSWORD
             else -> false
         }
+    }
+
+    /**
+     * Selects the appropriate keyboard layout automatically from `EditorInfo.inputType`.
+     */
+    fun resolveLayoutKind(inputType: Int): InputLayoutKind {
+        val inputClass = inputType and TYPE_MASK_CLASS
+        val variation = inputType and TYPE_MASK_VARIATION
+        return when (inputClass) {
+            TYPE_CLASS_NUMBER -> when {
+                variation == TYPE_NUMBER_VARIATION_PASSWORD -> InputLayoutKind.PIN
+                (inputType and TYPE_NUMBER_FLAG_DECIMAL) != 0 &&
+                    (inputType and TYPE_NUMBER_FLAG_SIGNED) != 0 -> InputLayoutKind.DECIMAL_SIGNED
+                (inputType and TYPE_NUMBER_FLAG_DECIMAL) != 0 -> InputLayoutKind.DECIMAL
+                (inputType and TYPE_NUMBER_FLAG_SIGNED) != 0 -> InputLayoutKind.SIGNED_NUMBER
+                else -> InputLayoutKind.NUMBER
+            }
+            TYPE_CLASS_PHONE -> InputLayoutKind.PHONE
+            TYPE_CLASS_DATETIME -> InputLayoutKind.DATETIME
+            TYPE_CLASS_TEXT -> when (variation) {
+                TYPE_TEXT_VARIATION_PASSWORD,
+                TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                TYPE_TEXT_VARIATION_WEB_PASSWORD -> InputLayoutKind.PASSWORD
+                TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS -> InputLayoutKind.EMAIL
+                TYPE_TEXT_VARIATION_URI -> InputLayoutKind.URL
+                else -> InputLayoutKind.TEXT
+            }
+            else -> InputLayoutKind.TEXT
+        }
+    }
+
+    /**
+     * Prevents inserting a second decimal point inside the current numeric token (e.g., `250.50`).
+     */
+    fun canInsertDecimalSeparator(textBeforeCursor: String?): Boolean {
+        val before = textBeforeCursor.orEmpty()
+        val currentToken = before.takeLastWhile { !it.isWhitespace() }
+        return !currentToken.contains('.')
     }
 
     /**

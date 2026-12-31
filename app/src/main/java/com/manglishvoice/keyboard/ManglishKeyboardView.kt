@@ -56,6 +56,7 @@ class ManglishKeyboardView(
 
     private var state = KeyboardState()
     private var currentEditorAction: EditorAction = EditorAction.NONE
+    private var currentLayoutKind: InputLayoutKind = InputLayoutKind.TEXT
     private var isEmojiPickerOpen: Boolean = false
     private var selectedEmojiCategory: EmojiCategory = EmojiCategory.SMILEYS
     private var showNumberRow: Boolean = false
@@ -220,6 +221,17 @@ class ManglishKeyboardView(
     fun setVoiceButtonState(state: VoiceButtonState) {
         voiceButtonState = state
         renderVoiceButton()
+    }
+
+    /**
+     * Switches the keyboard automatically to match the active editor's `EditorInfo.inputType`.
+     */
+    fun setInputLayoutKind(kind: InputLayoutKind) {
+        if (currentLayoutKind != kind) {
+            currentLayoutKind = kind
+            isEmojiPickerOpen = false
+            renderKeys()
+        }
     }
 
     /**
@@ -602,6 +614,26 @@ class ManglishKeyboardView(
             return
         }
 
+        when (currentLayoutKind) {
+            InputLayoutKind.PHONE -> {
+                renderPhoneKeypad()
+                return
+            }
+            InputLayoutKind.NUMBER,
+            InputLayoutKind.DECIMAL,
+            InputLayoutKind.SIGNED_NUMBER,
+            InputLayoutKind.DECIMAL_SIGNED,
+            InputLayoutKind.DATETIME,
+            InputLayoutKind.PIN -> {
+                renderNumericKeypad(currentLayoutKind)
+                return
+            }
+            InputLayoutKind.TEXT,
+            InputLayoutKind.EMAIL,
+            InputLayoutKind.URL,
+            InputLayoutKind.PASSWORD -> Unit
+        }
+
         val (row1Keys, row2Keys, row3Keys) = state.currentRows()
 
         // Optional permanent number row on ALPHA layout
@@ -699,8 +731,13 @@ class ManglishKeyboardView(
         modeButton = modeToggle
         row4.addView(modeToggle)
 
-        row4.addView(buildTextKey(label = ",", weight = 1f, isSpecial = true) {
-            onKeyText(",")
+        val leftPunct = when (currentLayoutKind) {
+            InputLayoutKind.EMAIL -> "@"
+            InputLayoutKind.URL -> "/"
+            else -> ","
+        }
+        row4.addView(buildTextKey(label = leftPunct, weight = 1f, isSpecial = true) {
+            onKeyText(leftPunct)
         })
 
         row4.addView(
@@ -814,7 +851,140 @@ class ManglishKeyboardView(
         }
     }
 
-    private fun buildEnterActionKey(): View {
+    private fun renderNumericKeypad(kind: InputLayoutKind) {
+        val sideTopKey = when (kind) {
+            InputLayoutKind.SIGNED_NUMBER,
+            InputLayoutKind.DECIMAL_SIGNED -> "-"
+            InputLayoutKind.DATETIME -> "/"
+            else -> "-"
+        }
+        val sideMidKey = when (kind) {
+            InputLayoutKind.DECIMAL,
+            InputLayoutKind.DECIMAL_SIGNED -> "."
+            InputLayoutKind.DATETIME -> ":"
+            else -> ","
+        }
+        val bottomLeftKey = when (kind) {
+            InputLayoutKind.DECIMAL,
+            InputLayoutKind.DECIMAL_SIGNED -> ","
+            InputLayoutKind.DATETIME -> "-"
+            InputLayoutKind.PIN -> ""
+            else -> "."
+        }
+        val bottomRightKey = when (kind) {
+            InputLayoutKind.PIN -> ""
+            else -> " "
+        }
+
+        val rows = listOf(
+            listOf("1", "2", "3"),
+            listOf("4", "5", "6"),
+            listOf("7", "8", "9")
+        )
+        rows.forEachIndexed { idx, digits ->
+            val row = LinearLayout(context).apply {
+                orientation = HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = keypadRowLayoutParams()
+            }
+            digits.forEach { d ->
+                row.addView(buildTextKey(label = d, weight = 1f, isSpecial = false, textSizeSp = 22f) {
+                    onKeyText(d)
+                })
+            }
+            when (idx) {
+                0 -> row.addView(buildBackspaceKey(weight = 1f))
+                1 -> row.addView(buildOptionalKeypadKey(sideTopKey, weight = 1f))
+                2 -> row.addView(buildOptionalKeypadKey(sideMidKey, weight = 1f))
+            }
+            keysContainer.addView(row)
+        }
+
+        val bottomRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = keypadRowLayoutParams()
+        }
+        bottomRow.addView(buildOptionalKeypadKey(bottomLeftKey, weight = 1f))
+        bottomRow.addView(buildTextKey(label = "0", weight = 1f, isSpecial = false, textSizeSp = 22f) {
+            onKeyText("0")
+        })
+        bottomRow.addView(
+            if (bottomRightKey == " ") {
+                buildTextKey(label = "␣", weight = 1f, isSpecial = true, textSizeSp = 18f) {
+                    onSpaceClick()
+                }.apply {
+                    contentDescription = context.getString(R.string.kb_cd_space)
+                }
+            } else {
+                buildOptionalKeypadKey("", weight = 1f)
+            }
+        )
+        bottomRow.addView(buildEnterActionKey(weight = 1f))
+        keysContainer.addView(bottomRow)
+    }
+
+    private fun renderPhoneKeypad() {
+        val rows = listOf(
+            listOf("1", "2", "3"),
+            listOf("4", "5", "6"),
+            listOf("7", "8", "9")
+        )
+        rows.forEachIndexed { idx, digits ->
+            val row = LinearLayout(context).apply {
+                orientation = HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = keypadRowLayoutParams()
+            }
+            digits.forEach { d ->
+                row.addView(buildTextKey(label = d, weight = 1f, isSpecial = false, textSizeSp = 22f) {
+                    onKeyText(d)
+                })
+            }
+            when (idx) {
+                0 -> row.addView(buildBackspaceKey(weight = 1f))
+                1 -> row.addView(buildOptionalKeypadKey("+", weight = 1f))
+                2 -> row.addView(buildOptionalKeypadKey("-", weight = 1f))
+            }
+            keysContainer.addView(row)
+        }
+
+        val bottomRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = keypadRowLayoutParams()
+        }
+        bottomRow.addView(buildTextKey(label = "*", weight = 1f, isSpecial = true, textSizeSp = 22f) {
+            onKeyText("*")
+        })
+        bottomRow.addView(buildTextKey(label = "0", weight = 1f, isSpecial = false, textSizeSp = 22f) {
+            onKeyText("0")
+        })
+        bottomRow.addView(buildTextKey(label = "#", weight = 1f, isSpecial = true, textSizeSp = 20f) {
+            onKeyText("#")
+        })
+        bottomRow.addView(buildEnterActionKey(weight = 1f))
+        keysContainer.addView(bottomRow)
+    }
+
+    private fun buildOptionalKeypadKey(label: String, weight: Float): View {
+        if (label.isEmpty()) {
+            return View(context).apply { layoutParams = keyLayoutParams(weight) }
+        }
+        return buildTextKey(label = label, weight = weight, isSpecial = true, textSizeSp = 20f) {
+            onKeyText(label)
+        }
+    }
+
+    private fun keypadRowLayoutParams(): LayoutParams {
+        val rowHeight = dp((keyboardHeight.keyRowDp + 6).coerceAtLeast(50))
+        return LayoutParams(LayoutParams.MATCH_PARENT, rowHeight).apply {
+            topMargin = dp(4)
+            bottomMargin = dp(2)
+        }
+    }
+
+    private fun buildEnterActionKey(weight: Float = 1.5f): View {
         val labelRes = when (currentEditorAction) {
             EditorAction.GO -> R.string.kb_action_go
             EditorAction.SEARCH -> R.string.kb_action_search
@@ -838,14 +1008,17 @@ class ManglishKeyboardView(
                 isClickable = true
                 isFocusable = true
                 maxLines = 1
-                layoutParams = keyLayoutParams(1.5f)
-                setOnClickListener { onEnter() }
+                layoutParams = keyLayoutParams(weight)
+                setOnClickListener {
+                    onKeyFeedback()
+                    onEnter()
+                }
             }
         } else {
             buildIconKey(
                 iconRes = R.drawable.ic_enter,
                 contentDesc = context.getString(R.string.kb_cd_enter),
-                weight = 1.5f,
+                weight = weight,
                 isAccent = true
             ) {
                 onEnter()
