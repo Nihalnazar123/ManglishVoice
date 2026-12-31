@@ -61,6 +61,7 @@ class ManglishInputMethod : InputMethodService() {
     private var appPreferences: AppPreferences? = null
     private var historyRepository: SqliteHistoryRepository? = null
     private var currentInputType: Int = InputType.TYPE_NULL
+    private var currentLayoutKind: InputLayoutKind = InputLayoutKind.TEXT
     private var lastSpaceTapMs: Long = 0L
     private val manglishPipeline = ManglishPipeline(
         isCorrectionEnabledProvider = { appPreferences?.isAutoCorrectionEnabled() ?: false }
@@ -145,6 +146,8 @@ class ManglishInputMethod : InputMethodService() {
         lastSpaceTapMs = 0L
         keyboardView?.setNumberRowEnabled(appPreferences?.isNumberRowEnabled() ?: false)
         keyboardView?.setKeyboardHeight(appPreferences?.getKeyboardHeight() ?: com.manglishvoice.data.preferences.KeyboardHeight.STANDARD)
+        currentLayoutKind = EditorClassifier.resolveLayoutKind(currentInputType)
+        keyboardView?.setInputLayoutKind(currentLayoutKind)
         keyboardView?.setEditorAction(session.action)
         keyboardView?.resetToAlpha(computeAutoCap(session))
         refreshSuggestions(session)
@@ -347,6 +350,15 @@ class ManglishInputMethod : InputMethodService() {
     private fun handleKeyText(text: String) {
         val session = sessionManager.currentSession() ?: return
         if (!session.isActive) return
+        if (text == "." &&
+            (currentLayoutKind == InputLayoutKind.DECIMAL ||
+                currentLayoutKind == InputLayoutKind.DECIMAL_SIGNED)
+        ) {
+            val before = insertionGateway.readTextBeforeCursor(session.sessionId)?.toString()
+            if (!EditorClassifier.canInsertDecimalSeparator(before)) {
+                return
+            }
+        }
         lastSpaceTapMs = 0L
         insertionGateway.commitText(session.sessionId, text)
         refreshSuggestions(session)
@@ -430,7 +442,9 @@ class ManglishInputMethod : InputMethodService() {
             replacement = candidate.text,
             appendSpace = true
         )
-        appPreferences?.recordWordSelection(candidate.text)
+        if (!session.isSensitive) {
+            appPreferences?.recordWordSelection(candidate.text)
+        }
         refreshSuggestions(session)
     }
 

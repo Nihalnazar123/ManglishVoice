@@ -91,4 +91,57 @@ class EditorClassifierTest {
             EditorClassifier.TYPE_TEXT_FLAG_CAP_SENTENCES
         assertFalse(EditorClassifier.shouldAutoCapitalize(passwordCap, ""))
     }
+
+    @Test
+    fun `resolveLayoutKind selects correct layout for every supported input type`() {
+        assertEquals(InputLayoutKind.TEXT, EditorClassifier.resolveLayoutKind(EditorClassifier.TYPE_CLASS_TEXT))
+        assertEquals(
+            InputLayoutKind.EMAIL,
+            EditorClassifier.resolveLayoutKind(EditorClassifier.TYPE_CLASS_TEXT or EditorClassifier.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
+        )
+        assertEquals(
+            InputLayoutKind.EMAIL,
+            EditorClassifier.resolveLayoutKind(EditorClassifier.TYPE_CLASS_TEXT or EditorClassifier.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS)
+        )
+        assertEquals(
+            InputLayoutKind.URL,
+            EditorClassifier.resolveLayoutKind(EditorClassifier.TYPE_CLASS_TEXT or EditorClassifier.TYPE_TEXT_VARIATION_URI)
+        )
+        assertEquals(
+            InputLayoutKind.PASSWORD,
+            EditorClassifier.resolveLayoutKind(EditorClassifier.TYPE_CLASS_TEXT or EditorClassifier.TYPE_TEXT_VARIATION_PASSWORD)
+        )
+        assertEquals(
+            InputLayoutKind.PIN,
+            EditorClassifier.resolveLayoutKind(EditorClassifier.TYPE_CLASS_NUMBER or EditorClassifier.TYPE_NUMBER_VARIATION_PASSWORD)
+        )
+        assertEquals(InputLayoutKind.NUMBER, EditorClassifier.resolveLayoutKind(EditorClassifier.TYPE_CLASS_NUMBER))
+        assertEquals(
+            InputLayoutKind.DECIMAL,
+            EditorClassifier.resolveLayoutKind(EditorClassifier.TYPE_CLASS_NUMBER or EditorClassifier.TYPE_NUMBER_FLAG_DECIMAL)
+        )
+        assertEquals(
+            InputLayoutKind.SIGNED_NUMBER,
+            EditorClassifier.resolveLayoutKind(EditorClassifier.TYPE_CLASS_NUMBER or EditorClassifier.TYPE_NUMBER_FLAG_SIGNED)
+        )
+        assertEquals(
+            InputLayoutKind.DECIMAL_SIGNED,
+            EditorClassifier.resolveLayoutKind(
+                EditorClassifier.TYPE_CLASS_NUMBER or
+                    EditorClassifier.TYPE_NUMBER_FLAG_DECIMAL or
+                    EditorClassifier.TYPE_NUMBER_FLAG_SIGNED
+            )
+        )
+        assertEquals(InputLayoutKind.PHONE, EditorClassifier.resolveLayoutKind(EditorClassifier.TYPE_CLASS_PHONE))
+        assertEquals(InputLayoutKind.DATETIME, EditorClassifier.resolveLayoutKind(EditorClassifier.TYPE_CLASS_DATETIME))
+    }
+
+    @Test
+    fun `canInsertDecimalSeparator prevents duplicate dot in same number`() {
+        assertTrue(EditorClassifier.canInsertDecimalSeparator(""))
+        assertTrue(EditorClassifier.canInsertDecimalSeparator("250"))
+        assertFalse(EditorClassifier.canInsertDecimalSeparator("250."))
+        assertFalse(EditorClassifier.canInsertDecimalSeparator("250.50"))
+        assertTrue(EditorClassifier.canInsertDecimalSeparator("250.50 100"))
+    }
 }
