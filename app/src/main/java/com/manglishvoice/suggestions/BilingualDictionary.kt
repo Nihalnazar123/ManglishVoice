@@ -152,6 +152,70 @@ object BilingualDictionary {
             "appol" to SuggestionLanguage.MANGLISH,
             "kaanaam" to SuggestionLanguage.MANGLISH,
             "ok" to SuggestionLanguage.ENGLISH
+        ),
+        "please" to listOf(
+            "check" to SuggestionLanguage.ENGLISH,
+            "send" to SuggestionLanguage.ENGLISH,
+            "share" to SuggestionLanguage.ENGLISH,
+            "confirm" to SuggestionLanguage.ENGLISH
+        ),
+        "check" to listOf(
+            "this" to SuggestionLanguage.ENGLISH,
+            "the" to SuggestionLanguage.ENGLISH,
+            "attached" to SuggestionLanguage.ENGLISH,
+            "your" to SuggestionLanguage.ENGLISH
+        ),
+        "we" to listOf(
+            "are" to SuggestionLanguage.ENGLISH,
+            "will" to SuggestionLanguage.ENGLISH,
+            "can" to SuggestionLanguage.ENGLISH
+        ),
+        "on" to listOf(
+            "the" to SuggestionLanguage.ENGLISH,
+            "my" to SuggestionLanguage.ENGLISH,
+            "time" to SuggestionLanguage.ENGLISH
+        )
+    )
+
+    /**
+     * Context-aware 2-word phrase predictions (checked before single-word bigrams).
+     */
+    val NEXT_WORD_TRIGRAMS: Map<String, List<Pair<String, SuggestionLanguage>>> = mapOf(
+        "i am" to listOf(
+            "going" to SuggestionLanguage.ENGLISH,
+            "working" to SuggestionLanguage.ENGLISH,
+            "doing" to SuggestionLanguage.ENGLISH,
+            "coming" to SuggestionLanguage.ENGLISH
+        ),
+        "how are" to listOf(
+            "you" to SuggestionLanguage.ENGLISH,
+            "things" to SuggestionLanguage.ENGLISH
+        ),
+        "please check" to listOf(
+            "this" to SuggestionLanguage.ENGLISH,
+            "the" to SuggestionLanguage.ENGLISH,
+            "attached" to SuggestionLanguage.ENGLISH
+        ),
+        "thank you" to listOf(
+            "so" to SuggestionLanguage.ENGLISH,
+            "for" to SuggestionLanguage.ENGLISH,
+            "very" to SuggestionLanguage.ENGLISH
+        ),
+        "i will" to listOf(
+            "send" to SuggestionLanguage.ENGLISH,
+            "check" to SuggestionLanguage.ENGLISH,
+            "update" to SuggestionLanguage.ENGLISH,
+            "call" to SuggestionLanguage.ENGLISH
+        ),
+        "njan innu" to listOf(
+            "office-il" to SuggestionLanguage.MANGLISH,
+            "varum" to SuggestionLanguage.MANGLISH,
+            "busy" to SuggestionLanguage.ENGLISH
+        ),
+        "let me" to listOf(
+            "know" to SuggestionLanguage.ENGLISH,
+            "check" to SuggestionLanguage.ENGLISH,
+            "send" to SuggestionLanguage.ENGLISH
         )
     )
 }

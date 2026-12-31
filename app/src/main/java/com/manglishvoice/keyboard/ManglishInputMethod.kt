@@ -28,6 +28,7 @@ import com.manglishvoice.speech.SpeechModeRouter
 import com.manglishvoice.speech.TinyAsrModelManager
 import com.manglishvoice.speech.TinyAsrSpeechEngine
 import com.manglishvoice.suggestions.BilingualSuggestionEngine
+import com.manglishvoice.suggestions.EnglishDictionaryIndex
 import com.manglishvoice.suggestions.SuggestionCandidate
 import com.manglishvoice.suggestions.WordContext
 import com.manglishvoice.suggestions.WordContextHelper
@@ -47,8 +48,13 @@ class ManglishInputMethod : InputMethodService() {
         currentInputConnection?.let(::InputConnectionAdapter)
     }
     private val speechModeRouter = SpeechModeRouter()
+    @Volatile
+    private var englishDictionaryIndex: EnglishDictionaryIndex? = null
+    private var currentEarlierWord: String? = null
     private val suggestionEngine = BilingualSuggestionEngine(
-        personalWordsProvider = { appPreferences?.getPersonalDictionary().orEmpty() }
+        personalWordsProvider = { appPreferences?.getPersonalDictionary().orEmpty() },
+        usageCountsProvider = { appPreferences?.getWordUsageCounts().orEmpty() },
+        englishIndexProvider = { englishDictionaryIndex }
     )
     private var audioManager: AudioManager? = null
     private var currentWordContext = WordContext(currentWord = "", previousWord = null)
@@ -75,6 +81,18 @@ class ManglishInputMethod : InputMethodService() {
         appPreferences = AppPreferences(this)
         historyRepository = SqliteHistoryRepository(this)
         audioManager = getSystemService(AUDIO_SERVICE) as? AudioManager
+        Thread({
+            val loaded = EnglishDictionaryIndex.loadFromAssets(applicationContext)
+            englishDictionaryIndex = loaded
+            if (loaded != null) {
+                mainHandler.post {
+                    sessionManager.currentSession()?.takeIf { it.isActive }?.let(::refreshSuggestions)
+                }
+            }
+        }, "EnglishDictLoader").apply {
+            isDaemon = true
+            start()
+        }
         speechEngine = AndroidSpeechEngine(
             context = this,
             listener = ::onSpeechStateChanged,
@@ -412,6 +430,7 @@ class ManglishInputMethod : InputMethodService() {
             replacement = candidate.text,
             appendSpace = true
         )
+        appPreferences?.recordWordSelection(candidate.text)
         refreshSuggestions(session)
     }
 
@@ -430,9 +449,15 @@ class ManglishInputMethod : InputMethodService() {
         val beforeCursor = insertionGateway.readTextBeforeCursor(session.sessionId)
         val ctx = WordContextHelper.extract(beforeCursor)
         currentWordContext = ctx
-        val candidates = suggestionEngine.suggest(
+        val earlier = beforeCursor?.toString()
+            ?.trimEnd()
+            ?.split(Regex("\\s+"))
+            ?.let { parts -> if (parts.size >= 2) parts[parts.size - 2] else null }
+        currentEarlierWord = earlier
+        val candidates = suggestionEngine.suggestWithContext(
             currentWord = ctx.currentWord,
             previousWord = ctx.previousWord,
+            earlierWord = currentEarlierWord,
             maxResults = 6
         )
         keyboardView?.showSuggestions(candidates)
